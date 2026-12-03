@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/logo_mark.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key, required this.onHistory, required this.onSettings});
@@ -18,15 +19,16 @@ class HomeHeader extends StatelessWidget {
       spacing: 16,
       children: [
         Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.music_note_rounded, color: Colors.white, size: 22),
-          ),
+          const LogoMark(size: 40),
           const SizedBox(width: 12),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('TubeTune', style: AppTheme.display(size: 20, weight: FontWeight.w700)),
+            Text.rich(
+              const TextSpan(children: [
+                TextSpan(text: 'Tube'),
+                TextSpan(text: 'Tune', style: TextStyle(color: AppColors.accent)),
+              ]),
+              style: AppTheme.display(size: 20, weight: FontWeight.w700),
+            ),
             const Text('Tải video YouTube, lưu thành MP3',
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
           ]),

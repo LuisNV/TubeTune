@@ -111,3 +111,14 @@ và hiện trong **Cài đặt** của app.
 Script build bản release, cài đè `TubeTune.app` vào `/Applications` và tạo file zip trong `dist/`.
 Sau mỗi lần cài bản mới, kiểm tra lại quyền **Full Disk Access** của TubeTune (macOS có thể coi bản build
 mới là app khác).
+
+## Logo & icon
+
+Logo: chữ **T** ghép từ các thanh sóng âm, nền `#E11D48` bo góc.
+File gốc: `assets/logo/tubetune.svg`; trong app vẽ bằng `lib/core/widgets/logo_mark.dart`.
+Sinh lại icon macOS / Windows / Linux sau khi sửa logo:
+
+```bash
+python3 -m pip install Pillow
+python3 scripts/generate_icons.py
+```

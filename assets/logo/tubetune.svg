@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="TubeTune">
+  <rect width="100" height="100" rx="22" fill="#E11D48"/>
+  <rect x="17" y="27" width="9" height="12" rx="4.5" fill="#FFFFFF"/>
+  <rect x="30" y="22" width="9" height="22" rx="4.5" fill="#FFFFFF"/>
+  <rect x="43" y="17" width="14" height="66" rx="7" fill="#FFFFFF"/>
+  <rect x="61" y="22" width="9" height="22" rx="4.5" fill="#FFFFFF"/>
+  <rect x="74" y="27" width="9" height="12" rx="4.5" fill="#FFFFFF"/>
+</svg>
