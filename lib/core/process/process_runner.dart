@@ -41,11 +41,27 @@ class ProcessRunner {
   /// không nhận PATH của Terminal nên phải tự tìm ở đây.
   static const _extraDirs = ['/opt/homebrew/bin', '/usr/local/bin', '/opt/local/bin', '/usr/bin'];
 
+  /// Thư mục app tự tải công cụ về (đặt khi khởi động). Ưu tiên tìm ở đây
+  /// trước để bản do app quản lý luôn được dùng.
+  static String? managedBinDir;
+
   /// Đổi tên lệnh trần (vd. `yt-dlp`) thành đường dẫn đầy đủ nếu tìm thấy.
   static String resolve(String executable) {
-    if (executable.contains('/') || executable.contains(r'\') || io.Platform.isWindows) {
-      return executable;
+    if (executable.contains('/') || executable.contains(r'\')) {
+      // Đường dẫn tự chọn không còn tồn tại thì thử bản do app tự tải.
+      if (io.File(executable).existsSync() || managedBinDir == null) return executable;
+      final fallback = resolve(executable.split(RegExp(r'[/\\]')).last);
+      return fallback.contains(io.Platform.pathSeparator) ? fallback : executable;
     }
+    final exe = io.Platform.isWindows && !executable.toLowerCase().endsWith('.exe')
+        ? '$executable.exe'
+        : executable;
+    final managed = managedBinDir;
+    if (managed != null) {
+      final candidate = '$managed${io.Platform.pathSeparator}$exe';
+      if (io.File(candidate).existsSync()) return candidate;
+    }
+    if (io.Platform.isWindows) return executable;
     final home = io.Platform.environment['HOME'];
     final dirs = [
       ...?io.Platform.environment['PATH']?.split(':'),

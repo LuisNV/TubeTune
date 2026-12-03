@@ -6,6 +6,8 @@ import '../../../../core/widgets/page_scaffold.dart';
 import '../../../download/presentation/viewmodels/download_options_view_model.dart';
 import '../../../download/presentation/widgets/download_queue_panel.dart';
 import '../../../settings/presentation/views/settings_dialog.dart';
+import '../../../tools/presentation/widgets/tools_install_panel.dart';
+import '../../../tools/presentation/widgets/tools_setup_banner.dart';
 import '../../../trim/domain/entities/export_request.dart';
 import '../../../video_info/presentation/viewmodels/video_info_view_model.dart';
 import '../../../video_info/presentation/widgets/url_input_card.dart';
@@ -58,8 +60,12 @@ class _HomePageState extends State<HomePage> {
       children: [
         HomeHeader(
           onHistory: () => Navigator.of(context).pushNamed(Routes.history),
-          onSettings: () => SettingsDialog.show(context),
+          onSettings: () => SettingsDialog.show(
+            context,
+            toolsPanel: (onChanged) => ToolsInstallPanel(onChanged: onChanged),
+          ),
         ),
+        const ToolsSetupBanner(),
         UrlInputCard(
           controller: _url,
           busy: vm.submitting || video.status == VideoInfoStatus.loading,

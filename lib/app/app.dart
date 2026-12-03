@@ -5,6 +5,7 @@ import '../core/navigation/routes.dart';
 import '../core/theme/app_theme.dart';
 import '../features/download/presentation/viewmodels/download_queue_view_model.dart';
 import '../features/settings/presentation/viewmodels/settings_view_model.dart';
+import '../features/tools/presentation/viewmodels/tools_view_model.dart';
 import 'app_router.dart';
 import 'di.dart';
 
@@ -18,6 +19,7 @@ class TubeTuneApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider.value(value: sl<SettingsViewModel>()),
         ChangeNotifierProvider.value(value: sl<DownloadQueueViewModel>()),
+        ChangeNotifierProvider.value(value: sl<ToolsViewModel>()),
       ],
       child: MaterialApp(
         title: 'TubeTune',

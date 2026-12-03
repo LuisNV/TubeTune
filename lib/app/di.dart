@@ -43,6 +43,12 @@ import '../features/settings/domain/usecases/pick_save_directory.dart';
 import '../features/settings/domain/usecases/update_settings.dart';
 import '../features/settings/domain/usecases/watch_settings.dart';
 import '../features/settings/presentation/viewmodels/settings_view_model.dart';
+// tools
+import '../features/tools/data/datasources/tool_installer_data_source.dart';
+import '../features/tools/data/repositories/tools_repository_impl.dart';
+import '../features/tools/domain/repositories/tools_repository.dart';
+import '../features/tools/domain/usecases/tools_usecases.dart';
+import '../features/tools/presentation/viewmodels/tools_view_model.dart';
 // trim
 import '../features/trim/data/datasources/audio_preview_data_source.dart';
 import '../features/trim/data/datasources/trim_audio_data_source.dart';
@@ -71,6 +77,7 @@ Future<void> configureDependencies() async {
 
   _core();
   _settings();
+  _tools();
   _videoInfo();
   _download();
   _trim();
@@ -118,6 +125,15 @@ void _settings() {
         initial: sl<SettingsRepository>().current,
       ),
     );
+}
+
+void _tools() {
+  sl
+    ..registerLazySingleton<ToolInstallerDataSource>(() => ToolInstallerDataSourceImpl(sl()))
+    ..registerLazySingleton<ToolsRepository>(() => ToolsRepositoryImpl(sl(), sl(), sl()))
+    ..registerLazySingleton(() => GetMissingTools(sl()))
+    ..registerLazySingleton(() => InstallTools(sl()))
+    ..registerLazySingleton(() => ToolsViewModel(getMissing: sl(), install: sl()));
 }
 
 void _videoInfo() {

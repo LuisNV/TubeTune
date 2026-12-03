@@ -12,13 +12,21 @@ import '../widgets/tool_path_field.dart';
 
 /// Hộp thoại Cài đặt: thư mục lưu, bitrate mặc định, đường dẫn công cụ.
 class SettingsDialog extends StatefulWidget {
-  const SettingsDialog({super.key});
+  const SettingsDialog({super.key, this.toolsPanel});
 
-  static Future<void> show(BuildContext context) => showDialog<void>(
-    context: context,
-    builder: (_) =>
-        ChangeNotifierProvider.value(value: context.read<SettingsViewModel>(), child: const SettingsDialog()),
-  );
+  /// Khối do nơi gọi chèn vào mục Công cụ (vd. tự tải yt-dlp/ffmpeg).
+  /// Nhận callback để báo dialog kiểm tra lại công cụ. Settings không cần
+  /// biết feature nào cung cấp nó.
+  final Widget Function(VoidCallback onToolsChanged)? toolsPanel;
+
+  static Future<void> show(BuildContext context, {Widget Function(VoidCallback)? toolsPanel}) =>
+      showDialog<void>(
+        context: context,
+        builder: (_) => ChangeNotifierProvider.value(
+          value: context.read<SettingsViewModel>(),
+          child: SettingsDialog(toolsPanel: toolsPanel),
+        ),
+      );
 
   @override
   State<SettingsDialog> createState() => _SettingsDialogState();
@@ -134,10 +142,15 @@ class _SettingsDialogState extends State<SettingsDialog> {
               const SectionLabel('Công cụ'),
               const SizedBox(height: 4),
               const Text(
-                'TubeTune dùng yt-dlp và ffmpeg. Để trống để app tự tìm, hoặc bấm "Chọn…" để chỉ đường dẫn.',
+                'TubeTune dùng yt-dlp và ffmpeg. Để trống để app dùng bản tự tải hoặc bản có sẵn trong máy, '
+                'hoặc bấm "Chọn…" để chỉ đường dẫn.',
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
+              if (widget.toolsPanel != null) ...[
+                widget.toolsPanel!(vm.checkTools),
+                const SizedBox(height: 14),
+              ],
               ToolPathField(
                 label: 'yt-dlp',
                 controller: _ytDlp,

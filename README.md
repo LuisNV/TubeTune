@@ -10,8 +10,9 @@ Giao diện theo thiết kế "YouTube to MP3 – Giao diện" (Màn hình chín
 ## Yêu cầu
 
 - Flutter stable ≥ 3.50 (Dart ≥ 3.14, dùng `package:material_ui`)
-- [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) và [`ffmpeg`](https://ffmpeg.org) trong `PATH`
-  (hoặc chỉ đường dẫn trong **Cài đặt** của app)
+- [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) và [`ffmpeg`](https://ffmpeg.org): **không cần cài tay**.
+  Lần đầu mở, nếu máy chưa có, app tự tải bản chính thức về thư mục riêng của nó
+  (xem *Công cụ tự tải* bên dưới). Vẫn có thể dùng bản trong `PATH`/Homebrew hoặc chỉ đường dẫn trong **Cài đặt**.
 - Linux: `libgtk-3-dev`, `libgstreamer1.0-dev`, `libgstreamer-plugins-base1.0-dev` (cho nghe thử)
 
 ```bash
@@ -45,6 +46,7 @@ lib/
     ├── trim/                 # Cắt đoạn: waveform, nghe thử, fade, xuất file
     ├── history/              # Lịch sử file đã tải
     ├── settings/             # Thư mục lưu, bitrate mặc định, đường dẫn yt-dlp/ffmpeg
+    ├── tools/                # Tự tải / cập nhật yt-dlp và ffmpeg
     └── home/                 # Màn hình chính – chỉ presentation, điều phối các feature
 ```
 
@@ -95,6 +97,23 @@ features/<feature>/
 flutter analyze
 flutter test
 ```
+
+## Công cụ tự tải (yt-dlp, ffmpeg)
+
+Feature `tools` tải bản chính thức về `<Application Support>/bin` của app:
+
+| Hệ điều hành | yt-dlp | ffmpeg (+ ffprobe) |
+|---|---|---|
+| macOS | `yt-dlp_macos` (GitHub yt-dlp) | martin-riedl.de (arm64/x86_64), dự phòng evermeet.cx |
+| Windows | `yt-dlp.exe` | BtbN FFmpeg-Builds `win64-gpl.zip` |
+| Linux | `yt-dlp_linux` / `_aarch64` | BtbN FFmpeg-Builds `linux64`/`linuxarm64` `.tar.xz` |
+
+- Khi mở app: thiếu công cụ nào thì tự tải nền, màn hình chính hiện tiến độ.
+- **Cài đặt → Công cụ**: nút *Cập nhật yt-dlp* (nên bấm khi YouTube báo lỗi) và *Cài còn thiếu*.
+- `ProcessRunner.resolve` ưu tiên thư mục này, rồi mới đến `PATH`/Homebrew.
+- Giải nén bằng `tar` có sẵn trên macOS, Linux và Windows 10+.
+- macOS: file do app tự tải (không qua trình duyệt) không bị gắn quarantine nên chạy được ngay.
+- ffmpeg bản GPL: app không đóng gói ffmpeg mà để người dùng tự tải về máy họ.
 
 ## Build & cập nhật phiên bản (macOS)
 
