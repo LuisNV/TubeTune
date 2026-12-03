@@ -40,7 +40,7 @@ class DownloadQueuePanel extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
               child: Text(
-                'Chưa có gì trong hàng đợi.\nDán link và bấm "Tải MP3" để bắt đầu.',
+                'Chưa có gì trong hàng đợi.\nDán link và bấm nút Tải để bắt đầu.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
