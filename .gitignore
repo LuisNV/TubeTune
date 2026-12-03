@@ -4,7 +4,9 @@ build/
 .flutter-plugins
 .flutter-plugins-dependencies
 .idea/
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/extensions.json
 *.iml
 pubspec_overrides.yaml
 **/ephemeral/
