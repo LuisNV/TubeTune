@@ -37,10 +37,38 @@ class RunningProcess {
 class ProcessRunner {
   const ProcessRunner();
 
+  /// Thư mục cài đặt phổ biến (Homebrew, MacPorts…). App GUI trên macOS
+  /// không nhận PATH của Terminal nên phải tự tìm ở đây.
+  static const _extraDirs = [
+    '/opt/homebrew/bin',
+    '/usr/local/bin',
+    '/opt/local/bin',
+    '/usr/bin',
+  ];
+
+  /// Đổi tên lệnh trần (vd. `yt-dlp`) thành đường dẫn đầy đủ nếu tìm thấy.
+  static String resolve(String executable) {
+    if (executable.contains('/') || executable.contains(r'\') || io.Platform.isWindows) {
+      return executable;
+    }
+    final home = io.Platform.environment['HOME'];
+    final dirs = [
+      ...?io.Platform.environment['PATH']?.split(':'),
+      ..._extraDirs,
+      if (home != null) '$home/.local/bin',
+    ];
+    for (final dir in dirs) {
+      if (dir.isEmpty) continue;
+      final candidate = '$dir/$executable';
+      if (io.File(candidate).existsSync()) return candidate;
+    }
+    return executable;
+  }
+
   Future<ProcessOutput> run(String executable, List<String> args) async {
     try {
       final r = await io.Process.run(
-        executable,
+        resolve(executable),
         args,
         stdoutEncoding: utf8,
         stderrEncoding: utf8,
@@ -56,7 +84,7 @@ class ProcessRunner {
   Future<List<int>> runBytes(String executable, List<String> args) async {
     try {
       final r = await io.Process.run(
-        executable,
+        resolve(executable),
         args,
         stdoutEncoding: null,
         stderrEncoding: utf8,
@@ -73,7 +101,7 @@ class ProcessRunner {
   Future<RunningProcess> start(String executable, List<String> args) async {
     final io.Process process;
     try {
-      process = await io.Process.start(executable, args);
+      process = await io.Process.start(resolve(executable), args);
     } on io.ProcessException {
       throw ToolNotFoundException(executable);
     }

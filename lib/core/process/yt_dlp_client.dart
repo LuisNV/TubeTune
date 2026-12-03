@@ -50,7 +50,7 @@ class YtDlpClient {
       '--no-colors',
       '--no-playlist',
       '--ffmpeg-location',
-      _paths.ffmpeg,
+      ProcessRunner.resolve(_paths.ffmpeg),
       '--print',
       'after_move:TT_FILE:%(filepath)s',
       '--progress',
