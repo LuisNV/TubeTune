@@ -1,0 +1,15 @@
+import '../../../../core/utils/result.dart';
+import '../entities/app_settings.dart';
+import '../entities/tool_status.dart';
+
+abstract interface class SettingsRepository {
+  Future<Result<AppSettings>> load();
+  Stream<AppSettings> watch();
+  AppSettings get current;
+  Future<Result<AppSettings>> save(AppSettings settings);
+
+  /// Mở hộp thoại chọn thư mục; `null` nếu người dùng huỷ.
+  Future<Result<String?>> pickDirectory({String? initial});
+
+  Future<List<ToolStatus>> checkTools();
+}

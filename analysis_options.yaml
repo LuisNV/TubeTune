@@ -1,0 +1,15 @@
+analyzer:
+  exclude:
+    - build/**
+    - windows/**
+    - macos/**
+    - linux/**
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    avoid_print: true
+    # ViewModel nhận use case qua tham số named công khai, gán vào field private.
+    prefer_initializing_formals: false

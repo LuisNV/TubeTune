@@ -1,0 +1,41 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tubetune/core/utils/file_name.dart';
+import 'package:tubetune/core/utils/time_format.dart';
+import 'package:tubetune/features/trim/domain/entities/trim_selection.dart';
+import 'package:tubetune/features/video_info/domain/usecases/fetch_video_info.dart';
+
+void main() {
+  group('core utils', () {
+    test('formatSeconds', () {
+      expect(formatSeconds(0), '0:00');
+      expect(formatSeconds(105), '1:45');
+      expect(formatSeconds(3725), '1:02:05');
+    });
+
+    test('sanitizeFileName loại ký tự không hợp lệ', () {
+      expect(sanitizeFileName('a/b:c?.mp3'), 'a_b_c_.mp3');
+      expect(sanitizeFileName('   '), 'audio');
+      expect(stripExtension('Bài hát.mp3'), 'Bài hát');
+      expect(stripExtension('v1.2 live'), 'v1.2 live');
+    });
+  });
+
+  group('TrimSelection', () {
+    test('giữ start < end và trong khoảng', () {
+      final s = TrimSelection.full(240).withStart(45).withEnd(105);
+      expect(s.length, 60);
+      expect(s.withStart(200).start, 104);
+      expect(s.withEnd(10).end, 46);
+      expect(s.withStart(-5).start, 0);
+      expect(s.withEnd(999).end, 240);
+      expect(s.reset().length, 240);
+    });
+  });
+
+  test('nhận diện link YouTube', () {
+    expect(FetchVideoInfo.isYoutubeUrl('https://www.youtube.com/watch?v=abc'), isTrue);
+    expect(FetchVideoInfo.isYoutubeUrl('youtu.be/abc'), isTrue);
+    expect(FetchVideoInfo.isYoutubeUrl('https://music.youtube.com/playlist?list=x'), isTrue);
+    expect(FetchVideoInfo.isYoutubeUrl('https://vimeo.com/1'), isFalse);
+  });
+}

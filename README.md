@@ -1,0 +1,96 @@
+# TubeTune
+
+Ứng dụng **Flutter desktop** (Windows / macOS / Linux) tải audio từ link YouTube thành MP3/M4A,
+có cắt đoạn, nghe thử, fade in/out, hàng đợi tải và lịch sử.
+Giao diện theo thiết kế "YouTube to MP3 – Giao diện" (Màn hình chính + Cắt đoạn).
+
+> Chỉ tải nội dung bạn có quyền sử dụng.
+
+## Yêu cầu
+
+- Flutter stable ≥ 3.50 (Dart ≥ 3.14, dùng `package:material_ui`)
+- [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) và [`ffmpeg`](https://ffmpeg.org) trong `PATH`
+  (hoặc chỉ đường dẫn trong **Cài đặt** của app)
+- Linux: `libgtk-3-dev`, `libgstreamer1.0-dev`, `libgstreamer-plugins-base1.0-dev` (cho nghe thử)
+
+```bash
+flutter pub get
+flutter run -d linux     # hoặc windows / macos
+```
+
+## Kiến trúc: MVVM + Clean Architecture, chia theo feature
+
+```
+lib/
+├── main.dart
+├── app/                      # Composition root – nơi DUY NHẤT nối các feature với nhau
+│   ├── di.dart               # get_it: đăng ký data → domain → presentation cho từng feature
+│   ├── bootstrap.dart        # nối sự kiện giữa feature (download/trim → history)
+│   ├── app_router.dart       # route → màn hình + ViewModel theo vòng đời màn hình
+│   └── app.dart
+├── core/                     # Dùng chung, KHÔNG import feature nào
+│   ├── error/                # Failure (domain) & Exception (data)
+│   ├── usecase/              # UseCase / StreamUseCase
+│   ├── utils/                # Result<T>, định dạng thời gian, tên file
+│   ├── process/              # ProcessRunner, YtDlpClient, FfmpegClient, ToolPaths
+│   ├── platform/             # FileLauncher (mở file / thư mục)
+│   ├── presentation/         # BaseViewModel (ChangeNotifier)
+│   ├── navigation/           # Tên route
+│   ├── theme/                # Màu & theme theo thiết kế
+│   └── widgets/              # AppCard, FolderField, PageScaffold, …
+└── features/
+    ├── video_info/           # Lấy thông tin video/playlist từ link
+    ├── download/             # Hàng đợi tải, chất lượng, tải bằng yt-dlp
+    ├── trim/                 # Cắt đoạn: waveform, nghe thử, fade, xuất file
+    ├── history/              # Lịch sử file đã tải
+    ├── settings/             # Thư mục lưu, bitrate mặc định, đường dẫn yt-dlp/ffmpeg
+    └── home/                 # Màn hình chính – chỉ presentation, điều phối các feature
+```
+
+Mỗi feature có cấu trúc Clean riêng:
+
+```
+features/<feature>/
+├── domain/          # Thuần Dart, không phụ thuộc Flutter hay tầng data
+│   ├── entities/
+│   ├── repositories/    # interface
+│   └── usecases/
+├── data/
+│   ├── datasources/     # yt-dlp, ffmpeg, shared_preferences, file_selector, audioplayers…
+│   ├── models/          # (de)serialize ↔ entity
+│   └── repositories/    # implement interface của domain, đổi Exception → Failure
+└── presentation/
+    ├── viewmodels/      # ChangeNotifier, chỉ gọi use case
+    ├── views/           # màn hình
+    └── widgets/
+```
+
+### Quy tắc phụ thuộc
+
+- `presentation → domain ← data`; `domain` không biết gì về Flutter / data.
+- View chỉ đọc state & gọi hàm của ViewModel (qua `provider`); ViewModel chỉ gọi **use case**.
+- Repository trả `Result<T>` (`Success` / `Error(Failure)`), không ném exception lên trên.
+- Feature không gọi data/presentation của feature khác. Việc ánh xạ giữa các feature
+  (VideoInfo → DownloadRequest, TrimOutcome → ClipRange, sự kiện tải xong → lịch sử)
+  nằm ở `home` (điều phối màn hình chính) và `app/` (composition root).
+- `core` chỉ khai báo interface `ToolPaths`; feature `settings` cung cấp bản cài đặt thật.
+
+### Luồng chính
+
+1. Dán link → `HomeViewModel` → `VideoInfoViewModel.load` → `FetchVideoInfo` →
+   `VideoInfoRepository` → `yt-dlp --dump-single-json` → hiện **Xem trước**.
+2. **Tải MP3** → `EnqueueDownloads` → `DownloadRepositoryImpl` (hàng đợi, tối đa 2 tác vụ song song)
+   → `yt-dlp -x --audio-format mp3 --audio-quality 320K [--embed-metadata --embed-thumbnail]`.
+   Playlist được thêm thành từng mục.
+3. **Cắt đoạn trước khi tải** → `TrimPage` (`TrimViewModel`):
+   tải audio gốc vào bộ nhớ tạm, `ffmpeg` giải mã PCM để vẽ waveform, nghe thử bằng `audioplayers`.
+   - **Cắt & tải về máy**: `ExportClip` → `ffmpeg -ss … -to … -af afade…` ngay lập tức.
+   - **Thêm vào hàng đợi**: trả `TrimOutcome` về màn hình chính → thêm vào hàng đợi với `ClipRange`.
+4. Tải/xuất xong → `bootstrap.dart` ghi vào **Lịch sử**.
+
+## Kiểm tra
+
+```bash
+flutter analyze
+flutter test
+```

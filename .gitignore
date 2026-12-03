@@ -1,0 +1,12 @@
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.idea/
+.vscode/
+*.iml
+pubspec_overrides.yaml
+**/ephemeral/
+**/Flutter/GeneratedPluginRegistrant.swift
+**/Pods/
