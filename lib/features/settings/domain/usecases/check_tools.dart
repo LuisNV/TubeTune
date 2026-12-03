@@ -8,6 +8,5 @@ class CheckTools implements UseCase<List<ToolStatus>, NoParams> {
   final SettingsRepository _repo;
 
   @override
-  Future<Result<List<ToolStatus>>> call(NoParams params) async =>
-      Success(await _repo.checkTools());
+  Future<Result<List<ToolStatus>>> call(NoParams params) async => Success(await _repo.checkTools());
 }

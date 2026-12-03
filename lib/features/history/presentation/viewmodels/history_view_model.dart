@@ -15,12 +15,12 @@ class HistoryViewModel extends BaseViewModel {
     required OpenHistoryFile openFile,
     required OpenHistoryFile revealFile,
     required CheckHistoryFileExists fileExists,
-  })  : _getHistory = getHistory,
-        _remove = removeEntry,
-        _clear = clearHistory,
-        _open = openFile,
-        _reveal = revealFile,
-        _exists = fileExists {
+  }) : _getHistory = getHistory,
+       _remove = removeEntry,
+       _clear = clearHistory,
+       _open = openFile,
+       _reveal = revealFile,
+       _exists = fileExists {
     _sub = watchHistory(const NoParams()).listen((list) {
       _entries = list;
       notify();

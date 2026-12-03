@@ -27,8 +27,7 @@ class SettingsRepositoryImpl implements SettingsRepository, ToolPaths {
   final AppInfoDataSource _appInfo;
 
   final _controller = StreamController<AppSettings>.broadcast();
-  AppSettings _current =
-      AppSettings(saveDirectory: SettingsLocalDataSourceImpl.defaultSaveDirectory());
+  AppSettings _current = AppSettings(saveDirectory: SettingsLocalDataSourceImpl.defaultSaveDirectory());
 
   @override
   AppSettings get current => _current;
@@ -91,9 +90,9 @@ class SettingsRepositoryImpl implements SettingsRepository, ToolPaths {
 
   @override
   Future<List<ToolStatus>> checkTools() => Future.wait([
-        _toolCheck.check('yt-dlp', _current.ytDlpPath, ['--version']),
-        _toolCheck.check('ffmpeg', _current.ffmpegPath, ['-version']),
-      ]);
+    _toolCheck.check('yt-dlp', _current.ytDlpPath, ['--version']),
+    _toolCheck.check('ffmpeg', _current.ffmpegPath, ['-version']),
+  ]);
 
   @override
   Future<String> appVersion() async {

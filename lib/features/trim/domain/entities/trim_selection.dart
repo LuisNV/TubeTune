@@ -25,28 +25,44 @@ class TrimSelection {
   double get lengthFraction => length / total;
 
   TrimSelection withStart(int value) => TrimSelection(
-        start: value.clamp(0, end - minLength),
-        end: end,
-        total: total,
-        fadeIn: fadeIn,
-        fadeOut: fadeOut,
-      );
+    start: value.clamp(0, end - minLength),
+    end: end,
+    total: total,
+    fadeIn: fadeIn,
+    fadeOut: fadeOut,
+  );
 
   TrimSelection withEnd(int value) => TrimSelection(
-        start: start,
-        end: value.clamp(start + minLength, total),
-        total: total,
-        fadeIn: fadeIn,
-        fadeOut: fadeOut,
-      );
+    start: start,
+    end: value.clamp(start + minLength, total),
+    total: total,
+    fadeIn: fadeIn,
+    fadeOut: fadeOut,
+  );
+
+  /// Dời cả đoạn sao cho bắt đầu tại [value], giữ nguyên độ dài
+  /// (kéo cả khung như Instagram).
+  TrimSelection moveTo(int value) {
+    final len = length;
+    final s = value.clamp(0, total - len);
+    return TrimSelection(start: s, end: s + len, total: total, fadeIn: fadeIn, fadeOut: fadeOut);
+  }
+
+  /// Đặt độ dài [seconds] tính từ điểm bắt đầu, dời lùi nếu vượt cuối bài.
+  TrimSelection withLength(int seconds) {
+    final len = seconds.clamp(minLength, total);
+    final s = start.clamp(0, total - len);
+    return TrimSelection(start: s, end: s + len, total: total, fadeIn: fadeIn, fadeOut: fadeOut);
+  }
 
   TrimSelection withFades({bool? fadeIn, bool? fadeOut}) => TrimSelection(
-        start: start,
-        end: end,
-        total: total,
-        fadeIn: fadeIn ?? this.fadeIn,
-        fadeOut: fadeOut ?? this.fadeOut,
-      );
+    start: start,
+    end: end,
+    total: total,
+    fadeIn: fadeIn ?? this.fadeIn,
+    fadeOut: fadeOut ?? this.fadeOut,
+  );
 
-  TrimSelection reset() => TrimSelection(start: 0, end: total, total: total, fadeIn: fadeIn, fadeOut: fadeOut);
+  TrimSelection reset() =>
+      TrimSelection(start: 0, end: total, total: total, fadeIn: fadeIn, fadeOut: fadeOut);
 }

@@ -11,6 +11,5 @@ class VideoInfoRemoteDataSourceImpl implements VideoInfoRemoteDataSource {
   final YtDlpClient _ytDlp;
 
   @override
-  Future<VideoInfo> fetch(String url) async =>
-      VideoInfoModel.fromJson(await _ytDlp.fetchJson(url));
+  Future<VideoInfo> fetch(String url) async => VideoInfoModel.fromJson(await _ytDlp.fetchJson(url));
 }

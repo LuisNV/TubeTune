@@ -10,6 +10,7 @@ import '../../../../core/process/yt_dlp_client.dart';
 import '../../domain/entities/export_format.dart';
 import '../../domain/entities/export_request.dart';
 import '../../domain/entities/prepared_audio.dart';
+import '../../domain/entities/trim_selection.dart';
 import '../../domain/entities/waveform.dart';
 
 abstract interface class TrimAudioDataSource {
@@ -35,8 +36,7 @@ class TrimAudioDataSourceImpl implements TrimAudioDataSource {
   @override
   Future<PreparedAudio> prepare(String url, void Function(double)? onProgress) async {
     final dir = await _cacheDir();
-    final key = base64Url.encode(utf8.encode(url)).replaceAll('=', '');
-    final safeKey = key.length > 80 ? key.substring(key.length - 80) : key;
+    final safeKey = _key(url);
 
     // Tái sử dụng file đã tải trước đó.
     final existing = dir
@@ -84,10 +84,9 @@ class TrimAudioDataSourceImpl implements TrimAudioDataSource {
     }
     final top = peaks.reduce(math.max);
     final norm = top <= 0 ? 1.0 : top;
-    return Waveform(
-      [for (final v in peaks) (0.08 + 0.92 * (v / norm)).clamp(0.0, 1.0)],
-      durationSeconds: audio.durationSeconds,
-    );
+    return Waveform([
+      for (final v in peaks) (0.08 + 0.92 * (v / norm)).clamp(0.0, 1.0),
+    ], durationSeconds: audio.durationSeconds);
   }
 
   @override
@@ -95,32 +94,61 @@ class TrimAudioDataSourceImpl implements TrimAudioDataSource {
     await Directory(r.outputDirectory).create(recursive: true);
     final target = _uniquePath(r.outputDirectory, r.fileName, r.format.extension);
     final s = r.selection;
-    final fade = math.min(2, s.length ~/ 2);
-    final filters = [
-      if (s.fadeIn && fade > 0) 'afade=t=in:st=0:d=$fade',
-      if (s.fadeOut && fade > 0) 'afade=t=out:st=${s.length - fade}:d=$fade',
-    ].join(',');
+
+    var input = r.audio.path;
+    var share = 0.0; // phần tiến độ dành cho bước tải video
+    if (r.format.isVideo) {
+      share = 0.6;
+      input = await _prepareVideo(r.sourceUrl, r.videoHeight, (p) => onProgress?.call(p * share));
+    }
 
     await _ffmpeg.run(
-      [
-        '-ss', '${s.start}',
-        '-to', '${s.end}',
-        '-i', r.audio.path,
-        '-vn',
-        if (filters.isNotEmpty) ...['-af', filters],
-        ...switch (r.format) {
-          ExportFormat.mp3 => ['-c:a', 'libmp3lame', '-b:a', '${r.bitrateKbps}k'],
-          ExportFormat.m4a => ['-c:a', 'aac', '-b:a', '${r.bitrateKbps}k'],
-          ExportFormat.ringtone => ['-c:a', 'aac', '-b:a', '256k', '-f', 'ipod'],
+      clipArgs(
+        input: input,
+        output: target,
+        start: s.start,
+        end: s.end,
+        container: switch (r.format) {
+          ExportFormat.mp3 => ClipContainer.mp3,
+          ExportFormat.m4a => ClipContainer.m4a,
+          ExportFormat.mp4 => ClipContainer.mp4,
+          ExportFormat.ringtone => ClipContainer.ringtone,
         },
-        if (r.title.isNotEmpty) ...['-metadata', 'title=${r.title}'],
-        if (r.artist.isNotEmpty) ...['-metadata', 'artist=${r.artist}'],
-        target,
-      ],
-      onProgress: (sec) => onProgress?.call((sec / s.length).clamp(0, 1)),
+        audioKbps: r.bitrateKbps,
+        fadeIn: s.fadeIn,
+        fadeOut: s.fadeOut,
+        fadeSeconds: TrimSelection.fadeSeconds,
+        title: r.title,
+        artist: r.artist,
+      ),
+      onProgress: (sec) => onProgress?.call(share + (1 - share) * (sec / s.length).clamp(0, 1)),
     );
     onProgress?.call(1);
     return target;
+  }
+
+  /// Tải video MP4 gốc vào bộ nhớ tạm (có cache theo link + chất lượng).
+  Future<String> _prepareVideo(String url, int? height, void Function(double) onProgress) async {
+    final dir = await _cacheDir();
+    final key = '${_key(url)}-v${height ?? 'best'}';
+    final existing = dir
+        .listSync()
+        .whereType<File>()
+        .where((f) => p.basenameWithoutExtension(f.path) == key && f.path.endsWith('.mp4'))
+        .toList();
+    if (existing.isNotEmpty) return existing.first.path;
+    final job = await _ytDlp.start(url, [
+      ...mp4FormatArgs(height),
+      '-o',
+      p.join(dir.path.replaceAll('%', '%%'), '$key.%(ext)s'),
+    ], streams: 2);
+    job.progress.listen((e) => onProgress(e.percent ?? 0));
+    return job.result;
+  }
+
+  static String _key(String url) {
+    final key = base64Url.encode(utf8.encode(url)).replaceAll('=', '');
+    return key.length > 80 ? key.substring(key.length - 80) : key;
   }
 
   static String _uniquePath(String dir, String name, String ext) {

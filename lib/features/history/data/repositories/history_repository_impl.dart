@@ -36,14 +36,14 @@ class HistoryRepositoryImpl implements HistoryRepository {
   Future<Result<Unit>> clear() => _mutate((_) => []);
 
   @override
-  Future<Result<Unit>> open(String path) async =>
-      await _launcher.openFile(path) ? const Success(unit) : const Error(StorageFailure('File không còn tồn tại'));
+  Future<Result<Unit>> open(String path) async => await _launcher.openFile(path)
+      ? const Success(unit)
+      : const Error(StorageFailure('File không còn tồn tại'));
 
   @override
-  Future<Result<Unit>> reveal(String path) async =>
-      await _launcher.revealInFolder(path)
-          ? const Success(unit)
-          : const Error(StorageFailure('Không mở được thư mục'));
+  Future<Result<Unit>> reveal(String path) async => await _launcher.revealInFolder(path)
+      ? const Success(unit)
+      : const Error(StorageFailure('Không mở được thư mục'));
 
   @override
   bool exists(String path) => File(path).existsSync();

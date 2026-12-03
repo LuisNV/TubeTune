@@ -18,43 +18,59 @@ class HomeHeader extends StatelessWidget {
       runSpacing: 12,
       spacing: 16,
       children: [
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          const LogoMark(size: 40),
-          const SizedBox(width: 12),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text.rich(
-              const TextSpan(children: [
-                TextSpan(text: 'Tube'),
-                TextSpan(text: 'Tune', style: TextStyle(color: AppColors.accent)),
-              ]),
-              style: AppTheme.display(size: 20, weight: FontWeight.w700),
-            ),
-            const Text('Tải video YouTube, lưu thành MP3',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-          ]),
-        ]),
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          OutlinedButton(
-            onPressed: onHistory,
-            style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.border)),
-            child: const Text('Lịch sử'),
-          ),
-          const SizedBox(width: 8),
-          Tooltip(
-            message: 'Cài đặt',
-            child: SizedBox.square(
-              dimension: 44,
-              child: OutlinedButton(
-                onPressed: onSettings,
-                style: OutlinedButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  side: const BorderSide(color: AppColors.border),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const LogoMark(size: 40),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  const TextSpan(
+                    children: [
+                      TextSpan(text: 'Tube'),
+                      TextSpan(
+                        text: 'Tune',
+                        style: TextStyle(color: AppColors.accent),
+                      ),
+                    ],
+                  ),
+                  style: AppTheme.display(size: 20, weight: FontWeight.w700),
                 ),
-                child: const Icon(Icons.settings_outlined, size: 18, color: AppColors.textBody),
+                const Text(
+                  'Tải video YouTube, lưu thành MP3',
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ],
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            OutlinedButton(
+              onPressed: onHistory,
+              style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.border)),
+              child: const Text('Lịch sử'),
+            ),
+            const SizedBox(width: 8),
+            Tooltip(
+              message: 'Cài đặt',
+              child: SizedBox.square(
+                dimension: 44,
+                child: OutlinedButton(
+                  onPressed: onSettings,
+                  style: OutlinedButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  child: const Icon(Icons.settings_outlined, size: 18, color: AppColors.textBody),
+                ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ],
     );
   }

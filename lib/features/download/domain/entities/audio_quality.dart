@@ -12,15 +12,36 @@ class AudioQuality {
     AudioQuality(320, 'Chất lượng cao nhất'),
   ];
 
-  static AudioQuality of(int kbps) =>
-      presets.firstWhere((q) => q.kbps == kbps, orElse: () => presets.last);
+  static AudioQuality of(int kbps) => presets.firstWhere((q) => q.kbps == kbps, orElse: () => presets.last);
 }
 
-enum AudioFormat {
+/// Định dạng file tải về.
+enum MediaFormat {
   mp3('mp3', 'MP3'),
-  m4a('m4a', 'M4A');
+  m4a('m4a', 'M4A'),
+  mp4('mp4', 'MP4');
 
-  const AudioFormat(this.extension, this.label);
+  const MediaFormat(this.extension, this.label);
   final String extension;
   final String label;
+
+  bool get isVideo => this == MediaFormat.mp4;
+}
+
+/// Chất lượng video (chiều cao tối đa). `maxHeight == null` = cao nhất có thể.
+class VideoQuality {
+  const VideoQuality(this.maxHeight, this.label, this.note);
+  final int? maxHeight;
+  final String label;
+  final String note;
+
+  static const presets = [
+    VideoQuality(480, '480p', 'Nhẹ, tiết kiệm dung lượng'),
+    VideoQuality(720, '720p HD', 'Cân bằng'),
+    VideoQuality(1080, '1080p', 'Full HD'),
+    VideoQuality(null, 'Tốt nhất', 'Cao nhất video hỗ trợ'),
+  ];
+
+  static VideoQuality of(int? maxHeight) =>
+      presets.firstWhere((q) => q.maxHeight == maxHeight, orElse: () => presets[1]);
 }

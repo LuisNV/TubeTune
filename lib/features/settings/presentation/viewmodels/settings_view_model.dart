@@ -24,14 +24,14 @@ class SettingsViewModel extends BaseViewModel {
     required GetAppVersion getAppVersion,
     required PickExecutable pickExecutable,
     required AppSettings initial,
-  })  : _getSettings = getSettings,
-        _updateSettings = updateSettings,
-        _pickSaveDirectory = pickSaveDirectory,
-        _checkTools = checkTools,
-        _detectBrowsers = detectBrowsers,
-        _getAppVersion = getAppVersion,
-        _pickExecutable = pickExecutable,
-        _settings = initial {
+  }) : _getSettings = getSettings,
+       _updateSettings = updateSettings,
+       _pickSaveDirectory = pickSaveDirectory,
+       _checkTools = checkTools,
+       _detectBrowsers = detectBrowsers,
+       _getAppVersion = getAppVersion,
+       _pickExecutable = pickExecutable,
+       _settings = initial {
     _sub = watchSettings(const NoParams()).listen((s) {
       _settings = s;
       notify();
@@ -71,6 +71,7 @@ class SettingsViewModel extends BaseViewModel {
     _version = await _getAppVersion();
     notify();
   }
+
   late final StreamSubscription<AppSettings> _sub;
 
   AppSettings _settings;
@@ -103,8 +104,9 @@ class SettingsViewModel extends BaseViewModel {
 
   /// Trình duyệt hiển thị để chọn: có trên máy, cộng "Không dùng" và lựa chọn hiện tại.
   List<MapEntry<String, String>> get browserOptions => AppSettings.supportedBrowsers.entries
-      .where((e) =>
-          e.key.isEmpty || _installedBrowsers.contains(e.key) || e.key == _settings.cookiesFromBrowser)
+      .where(
+        (e) => e.key.isEmpty || _installedBrowsers.contains(e.key) || e.key == _settings.cookiesFromBrowser,
+      )
       .toList();
 
   bool isBrowserInstalled(String key) => key.isEmpty || _installedBrowsers.contains(key);
@@ -114,8 +116,7 @@ class SettingsViewModel extends BaseViewModel {
     notify();
   }
 
-  Future<void> setCookiesBrowser(String browser) =>
-      _save(_settings.copyWith(cookiesFromBrowser: browser));
+  Future<void> setCookiesBrowser(String browser) => _save(_settings.copyWith(cookiesFromBrowser: browser));
 
   Future<void> setDefaultBitrate(int kbps) => _save(_settings.copyWith(defaultBitrateKbps: kbps));
 

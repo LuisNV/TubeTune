@@ -22,8 +22,8 @@ class HomeViewModel extends BaseViewModel {
     required this.options,
     required EnqueueDownloads enqueue,
     required AppSettings Function() settings,
-  })  : _enqueue = enqueue,
-        _settings = settings {
+  }) : _enqueue = enqueue,
+       _settings = settings {
     video.addListener(_onVideoChanged);
     final s = _settings();
     options.applyDefaults(bitrateKbps: s.defaultBitrateKbps, embedMetadata: s.embedMetadata);
@@ -86,6 +86,8 @@ class HomeViewModel extends BaseViewModel {
             fileName: info.isPlaylist || options.fileName.trim().isEmpty ? v.title : options.fileName,
             outputDirectory: s.saveDirectory,
             bitrateKbps: options.quality.kbps,
+            format: options.format,
+            videoHeight: options.videoQuality.maxHeight,
             embedMetadata: options.embedMetadata,
           ),
       ];
@@ -117,6 +119,8 @@ class HomeViewModel extends BaseViewModel {
       saveDirectory: _settings().saveDirectory,
       durationSeconds: info.durationSeconds,
       bitrateKbps: options.quality.kbps,
+      preferVideo: options.isVideo,
+      videoHeight: options.videoQuality.maxHeight,
     );
   }
 
@@ -131,7 +135,12 @@ class HomeViewModel extends BaseViewModel {
         outputDirectory: outcome.outputDirectory,
         bitrateKbps: outcome.bitrateKbps,
         // Nhạc chuông đi qua hàng đợi được lưu dạng M4A.
-        format: outcome.format == ExportFormat.mp3 ? AudioFormat.mp3 : AudioFormat.m4a,
+        format: switch (outcome.format) {
+          ExportFormat.mp3 => MediaFormat.mp3,
+          ExportFormat.mp4 => MediaFormat.mp4,
+          ExportFormat.m4a || ExportFormat.ringtone => MediaFormat.m4a,
+        },
+        videoHeight: outcome.videoHeight,
         embedMetadata: options.embedMetadata,
         clip: ClipRange(
           startSeconds: outcome.selection.start,

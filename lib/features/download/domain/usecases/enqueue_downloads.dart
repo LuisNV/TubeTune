@@ -22,17 +22,20 @@ class EnqueueDownloads implements UseCase<List<String>, List<DownloadRequest>> {
       if (clip != null && (clip.startSeconds < 0 || clip.lengthSeconds <= 0)) {
         return const Error(ValidationFailure('Đoạn cắt không hợp lệ'));
       }
-      normalized.add(DownloadRequest(
-        url: r.url,
-        title: r.title,
-        artist: r.artist,
-        fileName: sanitizeFileName(stripExtension(r.fileName)),
-        outputDirectory: r.outputDirectory,
-        bitrateKbps: r.bitrateKbps,
-        format: r.format,
-        embedMetadata: r.embedMetadata,
-        clip: clip,
-      ));
+      normalized.add(
+        DownloadRequest(
+          url: r.url,
+          title: r.title,
+          artist: r.artist,
+          fileName: sanitizeFileName(stripExtension(r.fileName)),
+          outputDirectory: r.outputDirectory,
+          bitrateKbps: r.bitrateKbps,
+          format: r.format,
+          embedMetadata: r.embedMetadata,
+          clip: clip,
+          videoHeight: r.videoHeight,
+        ),
+      );
     }
     return Success(_repo.enqueue(normalized));
   }

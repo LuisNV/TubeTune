@@ -4,12 +4,7 @@ import '../theme/app_colors.dart';
 
 /// Ô hiển thị thư mục lưu + nút đổi thư mục.
 class FolderField extends StatelessWidget {
-  const FolderField({
-    super.key,
-    required this.path,
-    required this.onChange,
-    this.compact = false,
-  });
+  const FolderField({super.key, required this.path, required this.onChange, this.compact = false});
 
   final String path;
   final VoidCallback onChange;
@@ -56,19 +51,23 @@ class FolderField extends StatelessWidget {
       ),
     );
     if (compact) return box;
-    return LayoutBuilder(builder: (context, c) {
-      final button = OutlinedButton(onPressed: onChange, child: const Text('Đổi thư mục'));
-      if (c.maxWidth < 420) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [box, const SizedBox(height: 10), button],
+    return LayoutBuilder(
+      builder: (context, c) {
+        final button = OutlinedButton(onPressed: onChange, child: const Text('Đổi thư mục'));
+        if (c.maxWidth < 420) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [box, const SizedBox(height: 10), button],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: box),
+            const SizedBox(width: 10),
+            SizedBox(width: 140, child: button),
+          ],
         );
-      }
-      return Row(children: [
-        Expanded(child: box),
-        const SizedBox(width: 10),
-        SizedBox(width: 140, child: button),
-      ]);
-    });
+      },
+    );
   }
 }

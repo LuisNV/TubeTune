@@ -48,21 +48,23 @@ class TwoPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      if (c.maxWidth < breakpoint) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [main, const SizedBox(height: 20), side],
+    return LayoutBuilder(
+      builder: (context, c) {
+        if (c.maxWidth < breakpoint) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [main, const SizedBox(height: 20), side],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: main),
+            const SizedBox(width: 20),
+            SizedBox(width: sideWidth, child: side),
+          ],
         );
-      }
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: main),
-          const SizedBox(width: 20),
-          SizedBox(width: sideWidth, child: side),
-        ],
-      );
-    });
+      },
+    );
   }
 }

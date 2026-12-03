@@ -55,14 +55,31 @@ class _ExportPanelState extends State<ExportPanel> {
           const SizedBox(height: 16),
           const Text('Định dạng', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final f in ExportFormat.values)
-              SelectChip(
-                label: vm.labelFor(f),
-                selected: vm.format == f,
-                onTap: () => vm.setFormat(f),
-              ),
-          ]),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final f in ExportFormat.values)
+                SelectChip(label: vm.labelFor(f), selected: vm.format == f, onTap: () => vm.setFormat(f)),
+            ],
+          ),
+          if (vm.format.isVideo) ...[
+            const SizedBox(height: 16),
+            const Text('Chất lượng video', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final h in TrimViewModel.videoHeights)
+                  SelectChip(
+                    label: TrimViewModel.videoHeightLabel(h),
+                    selected: vm.videoHeight == h,
+                    onTap: () => vm.setVideoHeight(h),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           const Text('Lưu vào', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
@@ -70,15 +87,14 @@ class _ExportPanelState extends State<ExportPanel> {
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(12),
+            decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(12)),
+            child: Column(
+              children: [
+                _summary('Đoạn', '${vm.startLabel} – ${vm.endLabel}'),
+                _summary('Độ dài', vm.lengthLabel),
+                _summary('Dung lượng ước tính', '~${vm.sizeLabel}'),
+              ],
             ),
-            child: Column(children: [
-              _summary('Đoạn', '${vm.startLabel} – ${vm.endLabel}'),
-              _summary('Độ dài', vm.lengthLabel),
-              _summary('Dung lượng ước tính', '~${vm.sizeLabel}'),
-            ]),
           ),
           if (vm.validationError != null) ...[
             const SizedBox(height: 8),
@@ -97,10 +113,19 @@ class _ExportPanelState extends State<ExportPanel> {
             ),
             const SizedBox(height: 10),
           ],
+          if (vm.format.isVideo && !vm.exporting) ...[
+            const Text(
+              'Video sẽ được tải về rồi cắt, có thể mất vài phút tuỳ độ dài và chất lượng.',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 10),
+          ],
           FilledButton.icon(
             onPressed: vm.isReady && !vm.exporting && vm.validationError == null ? vm.exportNow : null,
             icon: const Icon(Icons.download_rounded, size: 18),
-            label: Text(vm.exporting ? 'Đang cắt…' : 'Cắt & tải về máy'),
+            label: Text(
+              vm.exporting ? (vm.format.isVideo ? 'Đang tải & cắt video…' : 'Đang cắt…') : 'Cắt & tải về máy',
+            ),
           ),
           if (vm.lastExportPath != null) ...[
             const SizedBox(height: 8),
@@ -124,17 +149,21 @@ class _ExportPanelState extends State<ExportPanel> {
   }
 
   Widget _summary(String k, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(children: [
-          Expanded(child: Text(k, style: const TextStyle(fontSize: 13, color: AppColors.textBody))),
-          Text(
-            v,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(k, style: const TextStyle(fontSize: 13, color: AppColors.textBody)),
+        ),
+        Text(
+          v,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            fontFeatures: [FontFeature.tabularFigures()],
           ),
-        ]),
-      );
+        ),
+      ],
+    ),
+  );
 }

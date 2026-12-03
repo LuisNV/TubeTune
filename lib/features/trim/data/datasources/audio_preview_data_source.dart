@@ -7,17 +7,21 @@ import '../../domain/repositories/trim_repository.dart';
 /// Phát thử bằng `audioplayers`, tự dừng khi tới điểm kết thúc.
 class AudioPreviewDataSource implements AudioPreviewRepository {
   AudioPreviewDataSource() {
-    _subs.add(_player.onPositionChanged.listen((pos) {
-      _position.add(pos.inMilliseconds);
-      if (_isPlaying && pos.inMilliseconds >= _toMs) {
-        _player.pause();
-        _player.seek(Duration(milliseconds: _fromMs));
-      }
-    }));
-    _subs.add(_player.onPlayerStateChanged.listen((s) {
-      _isPlaying = s == PlayerState.playing;
-      _playing.add(_isPlaying);
-    }));
+    _subs.add(
+      _player.onPositionChanged.listen((pos) {
+        _position.add(pos.inMilliseconds);
+        if (_isPlaying && pos.inMilliseconds >= _toMs) {
+          _player.pause();
+          _player.seek(Duration(milliseconds: _fromMs));
+        }
+      }),
+    );
+    _subs.add(
+      _player.onPlayerStateChanged.listen((s) {
+        _isPlaying = s == PlayerState.playing;
+        _playing.add(_isPlaying);
+      }),
+    );
   }
 
   final _player = AudioPlayer();

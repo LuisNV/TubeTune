@@ -46,20 +46,23 @@ class VideoInfoViewModel extends BaseViewModel {
 
     final r = await _fetch(_url);
     if (id != _requestId) return null; // đã có yêu cầu mới hơn
-    return r.fold((f) {
-      _loadedFor = _url.trim();
-      _status = VideoInfoStatus.error;
-      _error = f.message;
-      _info = null;
-      notify();
-      return null;
-    }, (v) {
-      _loadedFor = _url.trim();
-      _status = VideoInfoStatus.loaded;
-      _info = v;
-      notify();
-      return v;
-    });
+    return r.fold(
+      (f) {
+        _loadedFor = _url.trim();
+        _status = VideoInfoStatus.error;
+        _error = f.message;
+        _info = null;
+        notify();
+        return null;
+      },
+      (v) {
+        _loadedFor = _url.trim();
+        _status = VideoInfoStatus.loaded;
+        _info = v;
+        notify();
+        return v;
+      },
+    );
   }
 
   void clear() {

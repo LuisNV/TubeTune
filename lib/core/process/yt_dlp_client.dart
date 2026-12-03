@@ -80,7 +80,8 @@ class YtDlpClient {
 
   /// Bắt đầu tải. [args] là tham số riêng của feature; client tự thêm
   /// tham số in tiến độ và in đường dẫn file cuối cùng.
-  Future<YtDlpJob> start(String url, List<String> args) async {
+  /// [streams]: số luồng sẽ tải (video + audio = 2) để gộp tiến độ.
+  Future<YtDlpJob> start(String url, List<String> args, {int streams = 1}) async {
     final process = await _runner.start(_paths.ytDlp, [
       ..._cookieArgs,
       '--newline',
@@ -94,13 +95,13 @@ class YtDlpClient {
       ...args,
       url,
     ]);
-    return YtDlpJob._(process);
+    return YtDlpJob._(process, streams);
   }
 }
 
 /// Một lượt tải đang chạy.
 class YtDlpJob {
-  YtDlpJob._(this._process) {
+  YtDlpJob._(this._process, this._streams) {
     _process.lines.listen((line) {
       if (line.startsWith('TT_FILE:')) {
         _filePath = line.substring('TT_FILE:'.length).trim();
@@ -109,24 +110,43 @@ class YtDlpJob {
   }
 
   final RunningProcess _process;
+  final int _streams;
   String? _filePath;
 
-  Stream<YtDlpProgress> get progress => _process.lines
-      .map<YtDlpProgress?>((line) {
-        final m = YtDlpClient._percent.firstMatch(line);
-        if (m != null) {
-          return YtDlpProgress(percent: double.parse(m.group(1)!) / 100);
-        }
-        if (line.startsWith('[ExtractAudio]') ||
-            line.startsWith('[Metadata]') ||
-            line.startsWith('[EmbedThumbnail]') ||
-            line.startsWith('[ThumbnailsConvertor]')) {
-          return const YtDlpProgress(phase: YtDlpPhase.converting);
-        }
-        return null;
-      })
-      .where((p) => p != null)
-      .cast<YtDlpProgress>();
+  static const _convertTags = [
+    '[ExtractAudio]',
+    '[Metadata]',
+    '[EmbedThumbnail]',
+    '[ThumbnailsConvertor]',
+    '[Merger]',
+    '[VideoConvertor]',
+    '[FixupM4a]',
+    '[FixupM3u8]',
+  ];
+
+  Stream<YtDlpProgress> get progress {
+    var index = 0;
+    var last = 0.0;
+    return _process.lines
+        .map<YtDlpProgress?>((line) {
+          if (line.startsWith('[download] Destination:') && last > 0) {
+            // Bắt đầu luồng tiếp theo (vd. audio sau video).
+            index = (index + 1).clamp(0, _streams - 1);
+            last = 0;
+          }
+          final m = YtDlpClient._percent.firstMatch(line);
+          if (m != null) {
+            last = double.parse(m.group(1)!) / 100;
+            return YtDlpProgress(percent: (index + last) / _streams);
+          }
+          if (_convertTags.any(line.startsWith)) {
+            return const YtDlpProgress(phase: YtDlpPhase.converting);
+          }
+          return null;
+        })
+        .where((p) => p != null)
+        .cast<YtDlpProgress>();
+  }
 
   /// Hoàn tất với đường dẫn file cuối cùng.
   Future<String> get result async {
@@ -138,3 +158,14 @@ class YtDlpJob {
 
   void cancel() => _process.cancel();
 }
+
+/// Tham số chọn định dạng video MP4 tương thích rộng (H.264 + AAC).
+/// [maxHeight] `null` = chất lượng cao nhất.
+List<String> mp4FormatArgs(int? maxHeight) => [
+  '-f',
+  'bv*+ba/b',
+  '-S',
+  [if (maxHeight != null) 'res:$maxHeight', 'vcodec:h264', 'acodec:aac', 'ext:mp4:m4a'].join(','),
+  '--merge-output-format',
+  'mp4',
+];

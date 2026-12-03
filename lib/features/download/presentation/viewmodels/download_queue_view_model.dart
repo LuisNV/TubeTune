@@ -16,11 +16,11 @@ class DownloadQueueViewModel extends BaseViewModel {
     required ClearFinishedDownloads clearFinished,
     required OpenDownloadedFile openFile,
     required RevealDownloadedFile revealFile,
-  })  : _manage = manageDownload,
-        _clearFinished = clearFinished,
-        _openFile = openFile,
-        _revealFile = revealFile,
-        _tasks = watchQueue.current {
+  }) : _manage = manageDownload,
+       _clearFinished = clearFinished,
+       _openFile = openFile,
+       _revealFile = revealFile,
+       _tasks = watchQueue.current {
     _sub = watchQueue(const NoParams()).listen((tasks) {
       _tasks = tasks;
       notify();
@@ -42,8 +42,8 @@ class DownloadQueueViewModel extends BaseViewModel {
   String? get message => _message;
   void consumeMessage() => _message = null;
 
-  bool get hasFinished => _tasks.any((t) =>
-      t.status == DownloadStatus.completed || t.status == DownloadStatus.cancelled);
+  bool get hasFinished =>
+      _tasks.any((t) => t.status == DownloadStatus.completed || t.status == DownloadStatus.cancelled);
 
   void cancel(String id) => _manage(ManageDownloadParams(id, DownloadAction.cancel));
   void retry(String id) => _manage(ManageDownloadParams(id, DownloadAction.retry));

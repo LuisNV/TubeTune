@@ -28,12 +28,7 @@ class DownloadTask {
       status == DownloadStatus.failed ||
       status == DownloadStatus.cancelled;
 
-  DownloadTask copyWith({
-    DownloadStatus? status,
-    double? progress,
-    String? outputPath,
-    String? error,
-  }) =>
+  DownloadTask copyWith({DownloadStatus? status, double? progress, String? outputPath, String? error}) =>
       DownloadTask(
         id: id,
         request: request,

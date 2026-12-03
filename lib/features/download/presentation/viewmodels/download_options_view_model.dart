@@ -4,8 +4,8 @@ import '../../domain/entities/audio_quality.dart';
 /// Tuỳ chọn tải trên màn hình chính: tên file, chất lượng, gắn metadata.
 class DownloadOptionsViewModel extends BaseViewModel {
   DownloadOptionsViewModel({int bitrateKbps = 320, bool embedMetadata = true})
-      : _quality = AudioQuality.of(bitrateKbps),
-        _embedMetadata = embedMetadata;
+    : _quality = AudioQuality.of(bitrateKbps),
+      _embedMetadata = embedMetadata;
 
   AudioQuality _quality;
   AudioQuality get quality => _quality;
@@ -21,11 +21,34 @@ class DownloadOptionsViewModel extends BaseViewModel {
   int get fileNameVersion => _fileNameVersion;
 
   final List<AudioQuality> qualities = AudioQuality.presets;
+  final List<VideoQuality> videoQualities = VideoQuality.presets;
+
+  MediaFormat _format = MediaFormat.mp3;
+
+  /// Màn hình chính chỉ cho chọn MP3 (âm thanh) hoặc MP4 (video).
+  MediaFormat get format => _format;
+  bool get isVideo => _format.isVideo;
+
+  VideoQuality _videoQuality = VideoQuality.of(720);
+  VideoQuality get videoQuality => _videoQuality;
+
+  void selectFormat(MediaFormat f) {
+    _format = f;
+    notify();
+  }
 
   void selectQuality(AudioQuality q) {
     _quality = q;
     notify();
   }
+
+  void selectVideoQuality(VideoQuality q) {
+    _videoQuality = q;
+    notify();
+  }
+
+  /// Nhãn nút tải chính.
+  String get actionLabel => isVideo ? 'Tải MP4' : 'Tải MP3';
 
   void setEmbedMetadata(bool v) {
     _embedMetadata = v;

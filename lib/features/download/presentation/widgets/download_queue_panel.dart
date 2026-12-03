@@ -26,13 +26,15 @@ class DownloadQueuePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            Expanded(child: Text('Hàng đợi', style: AppTheme.display(size: 18))),
-            TextButton(
-              onPressed: vm.hasFinished ? vm.clearFinished : null,
-              child: const Text('Xoá đã xong'),
-            ),
-          ]),
+          Row(
+            children: [
+              Expanded(child: Text('Hàng đợi', style: AppTheme.display(size: 18))),
+              TextButton(
+                onPressed: vm.hasFinished ? vm.clearFinished : null,
+                child: const Text('Xoá đã xong'),
+              ),
+            ],
+          ),
           const SizedBox(height: 14),
           if (vm.tasks.isEmpty)
             const Padding(
@@ -43,10 +45,7 @@ class DownloadQueuePanel extends StatelessWidget {
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
             ),
-          for (final t in vm.tasks) ...[
-            QueueItemTile(task: t, vm: vm),
-            const SizedBox(height: 14),
-          ],
+          for (final t in vm.tasks) ...[QueueItemTile(task: t, vm: vm), const SizedBox(height: 14)],
         ],
       ),
     );
@@ -59,44 +58,44 @@ class QueueItemTile extends StatelessWidget {
   final DownloadTask task;
   final DownloadQueueViewModel vm;
 
-  String get _quality => '${task.request.bitrateKbps} kbps';
+  String get _quality => task.request.qualityLabel;
 
   @override
   Widget build(BuildContext context) {
     return switch (task.status) {
       DownloadStatus.completed => _resultRow(
-          icon: Icons.check_circle_outline,
-          iconColor: AppColors.success,
-          title: task.request.displayName,
-          subtitle: 'Xong · $_quality',
-          action: _smallButton('Mở', () => vm.open(task)),
-          secondary: IconButton(
-            tooltip: 'Mở thư mục chứa file',
-            onPressed: () => vm.reveal(task),
-            icon: const Icon(Icons.folder_open_outlined, size: 18),
-          ),
+        icon: Icons.check_circle_outline,
+        iconColor: AppColors.success,
+        title: task.request.displayName,
+        subtitle: 'Xong · $_quality',
+        action: _smallButton('Mở', () => vm.open(task)),
+        secondary: IconButton(
+          tooltip: 'Mở thư mục chứa file',
+          onPressed: () => vm.reveal(task),
+          icon: const Icon(Icons.folder_open_outlined, size: 18),
         ),
+      ),
       DownloadStatus.failed => _resultRow(
-          icon: Icons.error_outline,
-          iconColor: AppColors.accentDark,
-          title: task.request.title,
-          subtitle: 'Lỗi: ${task.error ?? 'không rõ'}',
-          subtitleColor: AppColors.danger,
-          danger: true,
-          action: _smallButton('Thử lại', () => vm.retry(task.id), danger: true),
-          secondary: IconButton(
-            tooltip: 'Xoá khỏi hàng đợi',
-            onPressed: () => vm.remove(task.id),
-            icon: const Icon(Icons.close, size: 18, color: AppColors.danger),
-          ),
+        icon: Icons.error_outline,
+        iconColor: AppColors.accentDark,
+        title: task.request.title,
+        subtitle: 'Lỗi: ${task.error ?? 'không rõ'}',
+        subtitleColor: AppColors.danger,
+        danger: true,
+        action: _smallButton('Thử lại', () => vm.retry(task.id), danger: true),
+        secondary: IconButton(
+          tooltip: 'Xoá khỏi hàng đợi',
+          onPressed: () => vm.remove(task.id),
+          icon: const Icon(Icons.close, size: 18, color: AppColors.danger),
         ),
+      ),
       DownloadStatus.cancelled => _resultRow(
-          icon: Icons.block,
-          iconColor: AppColors.textHint,
-          title: task.request.displayName,
-          subtitle: 'Đã huỷ',
-          action: _smallButton('Thử lại', () => vm.retry(task.id)),
-        ),
+        icon: Icons.block,
+        iconColor: AppColors.textHint,
+        title: task.request.displayName,
+        subtitle: 'Đã huỷ',
+        action: _smallButton('Thử lại', () => vm.retry(task.id)),
+      ),
       _ => _progressCard(),
     };
   }
@@ -118,17 +117,19 @@ class QueueItemTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            Expanded(
-              child: Text(
-                task.request.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  task.request.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
               ),
-            ),
-            Text('$pct%', style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
-          ]),
+              Text('$pct%', style: const TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+            ],
+          ),
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
@@ -140,22 +141,24 @@ class QueueItemTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Row(children: [
-            Expanded(
-              child: Text(
-                '$label · $_quality$clip',
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$label · $_quality$clip',
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
               ),
-            ),
-            InkWell(
-              onTap: () => vm.cancel(task.id),
-              borderRadius: BorderRadius.circular(6),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                child: Text('Huỷ', style: TextStyle(fontSize: 12, color: AppColors.accentDark)),
+              InkWell(
+                onTap: () => vm.cancel(task.id),
+                borderRadius: BorderRadius.circular(6),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Text('Huỷ', style: TextStyle(fontSize: 12, color: AppColors.accentDark)),
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ],
       ),
     );
@@ -178,31 +181,33 @@ class QueueItemTile extends StatelessWidget {
         border: Border.all(color: danger ? AppColors.dangerBorder : AppColors.border),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(children: [
-        Icon(icon, size: 20, color: iconColor),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-              ),
-              Text(
-                subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: subtitleColor),
-              ),
-            ],
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: iconColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: subtitleColor),
+                ),
+              ],
+            ),
           ),
-        ),
-        if (secondary != null) secondary,
-        action,
-      ]),
+          if (secondary != null) secondary,
+          action,
+        ],
+      ),
     );
   }
 

@@ -39,12 +39,7 @@ class ProcessRunner {
 
   /// Thư mục cài đặt phổ biến (Homebrew, MacPorts…). App GUI trên macOS
   /// không nhận PATH của Terminal nên phải tự tìm ở đây.
-  static const _extraDirs = [
-    '/opt/homebrew/bin',
-    '/usr/local/bin',
-    '/opt/local/bin',
-    '/usr/bin',
-  ];
+  static const _extraDirs = ['/opt/homebrew/bin', '/usr/local/bin', '/opt/local/bin', '/usr/bin'];
 
   /// Đổi tên lệnh trần (vd. `yt-dlp`) thành đường dẫn đầy đủ nếu tìm thấy.
   static String resolve(String executable) {
@@ -83,12 +78,7 @@ class ProcessRunner {
   /// Chạy và trả về stdout dạng byte (dùng cho dữ liệu PCM của ffmpeg).
   Future<List<int>> runBytes(String executable, List<String> args) async {
     try {
-      final r = await io.Process.run(
-        resolve(executable),
-        args,
-        stdoutEncoding: null,
-        stderrEncoding: utf8,
-      );
+      final r = await io.Process.run(resolve(executable), args, stdoutEncoding: null, stderrEncoding: utf8);
       if (r.exitCode != 0) {
         throw ProcessException(_lastLines(r.stderr as String), exitCode: r.exitCode);
       }
@@ -143,11 +133,7 @@ class ProcessRunner {
   }
 
   static String _lastLines(String text) {
-    final lines = text
-        .split('\n')
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty)
-        .toList();
+    final lines = text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
     final errors = lines.where((l) => l.startsWith('ERROR')).toList();
     if (errors.isNotEmpty) return errors.last.replaceFirst(RegExp(r'^ERROR:\s*'), '');
     return lines.isEmpty ? 'Tiến trình lỗi' : lines.last;

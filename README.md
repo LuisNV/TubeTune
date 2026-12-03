@@ -1,7 +1,8 @@
 # TubeTune
 
-Ứng dụng **Flutter desktop** (Windows / macOS / Linux) tải audio từ link YouTube thành MP3/M4A,
-có cắt đoạn, nghe thử, fade in/out, hàng đợi tải và lịch sử.
+Ứng dụng **Flutter desktop** (Windows / macOS / Linux) tải từ link YouTube thành **MP3/M4A** hoặc
+**video MP4** (480p / 720p / 1080p / tốt nhất), có cắt đoạn (kéo tay cầm, kéo cả khung, gõ thời gian),
+nghe thử, fade in/out (cả hình và tiếng với MP4), nhạc chuông ≤ 40 giây, hàng đợi tải và lịch sử.
 Giao diện theo thiết kế "YouTube to MP3 – Giao diện" (Màn hình chính + Cắt đoạn).
 
 > Chỉ tải nội dung bạn có quyền sử dụng.

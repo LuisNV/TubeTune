@@ -6,6 +6,8 @@ class SectionLabel extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: TextStyle(fontSize: size, fontWeight: FontWeight.w600));
+  Widget build(BuildContext context) => Text(
+    text,
+    style: TextStyle(fontSize: size, fontWeight: FontWeight.w600),
+  );
 }

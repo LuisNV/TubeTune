@@ -52,9 +52,10 @@ class DownloadRepositoryImpl implements DownloadRepository {
     if (handle != null) {
       handle.cancel();
     } else {
-      _update(id, (t) => t.status == DownloadStatus.queued
-          ? t.copyWith(status: DownloadStatus.cancelled)
-          : t);
+      _update(
+        id,
+        (t) => t.status == DownloadStatus.queued ? t.copyWith(status: DownloadStatus.cancelled) : t,
+      );
     }
   }
 
@@ -81,14 +82,14 @@ class DownloadRepositoryImpl implements DownloadRepository {
   }
 
   @override
-  Future<Result<Unit>> open(String path) async =>
-      await _launcher.openFile(path) ? const Success(unit) : const Error(StorageFailure('Không mở được file'));
+  Future<Result<Unit>> open(String path) async => await _launcher.openFile(path)
+      ? const Success(unit)
+      : const Error(StorageFailure('Không mở được file'));
 
   @override
-  Future<Result<Unit>> reveal(String path) async =>
-      await _launcher.revealInFolder(path)
-          ? const Success(unit)
-          : const Error(StorageFailure('Không mở được thư mục'));
+  Future<Result<Unit>> reveal(String path) async => await _launcher.revealInFolder(path)
+      ? const Success(unit)
+      : const Error(StorageFailure('Không mở được thư mục'));
 
   // ---------------------------------------------------------------------
 
@@ -108,18 +109,24 @@ class DownloadRepositoryImpl implements DownloadRepository {
   Future<void> _run(DownloadTask task) async {
     _update(task.id, (t) => t.copyWith(status: DownloadStatus.downloading, progress: 0));
     final handle = _source.start(task.request, (progress, converting) {
-      _update(task.id, (t) => t.isActive
-          ? t.copyWith(
-              progress: progress,
-              status: converting ? DownloadStatus.converting : DownloadStatus.downloading,
-            )
-          : t);
+      _update(
+        task.id,
+        (t) => t.isActive
+            ? t.copyWith(
+                progress: progress,
+                status: converting ? DownloadStatus.converting : DownloadStatus.downloading,
+              )
+            : t,
+      );
     });
     _handles[task.id] = handle;
 
     try {
       final path = await handle.result;
-      final done = _update(task.id, (t) => t.copyWith(status: DownloadStatus.completed, progress: 1, outputPath: path));
+      final done = _update(
+        task.id,
+        (t) => t.copyWith(status: DownloadStatus.completed, progress: 1, outputPath: path),
+      );
       if (done != null) _completedController.add(done);
     } on ProcessCancelledException {
       _update(task.id, (t) => t.copyWith(status: DownloadStatus.cancelled));

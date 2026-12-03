@@ -52,7 +52,10 @@ class BrowserDetectionDataSourceImpl implements BrowserDetectionDataSource {
         'opera': [p.join(config, 'opera')],
         'vivaldi': [p.join(config, 'vivaldi')],
         'chromium': [p.join(config, 'chromium')],
-        'firefox': [p.join(home, '.mozilla', 'firefox'), p.join(home, 'snap', 'firefox', 'common', '.mozilla', 'firefox')],
+        'firefox': [
+          p.join(home, '.mozilla', 'firefox'),
+          p.join(home, 'snap', 'firefox', 'common', '.mozilla', 'firefox'),
+        ],
       };
     }
 

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/navigation/routes.dart';
 import '../../../../core/widgets/page_scaffold.dart';
+import '../../../download/presentation/viewmodels/download_options_view_model.dart';
 import '../../../download/presentation/widgets/download_queue_panel.dart';
 import '../../../settings/presentation/views/settings_dialog.dart';
 import '../../../trim/domain/entities/export_request.dart';
@@ -41,6 +42,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final vm = context.watch<HomeViewModel>();
     final video = context.watch<VideoInfoViewModel>();
+    final options = context.watch<DownloadOptionsViewModel>();
 
     final message = vm.message;
     if (message != null) {
@@ -52,25 +54,28 @@ class _HomePageState extends State<HomePage> {
       });
     }
 
-    return PageScaffold(children: [
-      HomeHeader(
-        onHistory: () => Navigator.of(context).pushNamed(Routes.history),
-        onSettings: () => SettingsDialog.show(context),
-      ),
-      UrlInputCard(
-        controller: _url,
-        busy: vm.submitting || video.status == VideoInfoStatus.loading,
-        error: video.status == VideoInfoStatus.error ? video.error : null,
-        onPasted: vm.onUrlPasted,
-        onSubmit: vm.submit,
-        onChanged: vm.onUrlChanged,
-      ),
-      TwoPane(
-        breakpoint: 940,
-        sideWidth: 360,
-        main: DownloadSetupCard(onTrim: _openTrim),
-        side: const DownloadQueuePanel(),
-      ),
-    ]);
+    return PageScaffold(
+      children: [
+        HomeHeader(
+          onHistory: () => Navigator.of(context).pushNamed(Routes.history),
+          onSettings: () => SettingsDialog.show(context),
+        ),
+        UrlInputCard(
+          controller: _url,
+          busy: vm.submitting || video.status == VideoInfoStatus.loading,
+          error: video.status == VideoInfoStatus.error ? video.error : null,
+          onPasted: vm.onUrlPasted,
+          onSubmit: vm.submit,
+          onChanged: vm.onUrlChanged,
+          actionLabel: options.actionLabel,
+        ),
+        TwoPane(
+          breakpoint: 940,
+          sideWidth: 360,
+          main: DownloadSetupCard(onTrim: _openTrim),
+          side: const DownloadQueuePanel(),
+        ),
+      ],
+    );
   }
 }

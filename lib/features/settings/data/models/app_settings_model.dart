@@ -13,21 +13,23 @@ class AppSettingsModel {
   static const kCookies = 'settings.cookiesFromBrowser';
 
   factory AppSettingsModel.fromMap(Map<String, Object?> map, {required String fallbackDir}) =>
-      AppSettingsModel(AppSettings(
-        saveDirectory: (map[kSaveDir] as String?) ?? fallbackDir,
-        defaultBitrateKbps: (map[kBitrate] as int?) ?? 320,
-        embedMetadata: (map[kEmbed] as bool?) ?? true,
-        ytDlpPath: (map[kYtDlp] as String?) ?? 'yt-dlp',
-        ffmpegPath: (map[kFfmpeg] as String?) ?? 'ffmpeg',
-        cookiesFromBrowser: (map[kCookies] as String?) ?? '',
-      ));
+      AppSettingsModel(
+        AppSettings(
+          saveDirectory: (map[kSaveDir] as String?) ?? fallbackDir,
+          defaultBitrateKbps: (map[kBitrate] as int?) ?? 320,
+          embedMetadata: (map[kEmbed] as bool?) ?? true,
+          ytDlpPath: (map[kYtDlp] as String?) ?? 'yt-dlp',
+          ffmpegPath: (map[kFfmpeg] as String?) ?? 'ffmpeg',
+          cookiesFromBrowser: (map[kCookies] as String?) ?? '',
+        ),
+      );
 
   Map<String, Object> toMap() => {
-        kSaveDir: entity.saveDirectory,
-        kBitrate: entity.defaultBitrateKbps,
-        kEmbed: entity.embedMetadata,
-        kYtDlp: entity.ytDlpPath,
-        kFfmpeg: entity.ffmpegPath,
-        kCookies: entity.cookiesFromBrowser,
-      };
+    kSaveDir: entity.saveDirectory,
+    kBitrate: entity.defaultBitrateKbps,
+    kEmbed: entity.embedMetadata,
+    kYtDlp: entity.ytDlpPath,
+    kFfmpeg: entity.ffmpegPath,
+    kCookies: entity.cookiesFromBrowser,
+  };
 }

@@ -16,9 +16,8 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   final SharedPreferences _prefs;
 
   static String defaultSaveDirectory() {
-    final home = Platform.environment['HOME'] ??
-        Platform.environment['USERPROFILE'] ??
-        Directory.current.path;
+    final home =
+        Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'] ?? Directory.current.path;
     return p.join(home, 'Music', 'TubeTune');
   }
 
@@ -32,10 +31,9 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
       AppSettingsModel.kFfmpeg,
       AppSettingsModel.kCookies,
     ];
-    return AppSettingsModel.fromMap(
-      {for (final k in keys) k: _prefs.get(k)},
-      fallbackDir: defaultSaveDirectory(),
-    );
+    return AppSettingsModel.fromMap({
+      for (final k in keys) k: _prefs.get(k),
+    }, fallbackDir: defaultSaveDirectory());
   }
 
   @override

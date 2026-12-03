@@ -37,13 +37,12 @@ class AppSettings {
     String? ytDlpPath,
     String? ffmpegPath,
     String? cookiesFromBrowser,
-  }) =>
-      AppSettings(
-        saveDirectory: saveDirectory ?? this.saveDirectory,
-        defaultBitrateKbps: defaultBitrateKbps ?? this.defaultBitrateKbps,
-        embedMetadata: embedMetadata ?? this.embedMetadata,
-        ytDlpPath: ytDlpPath ?? this.ytDlpPath,
-        ffmpegPath: ffmpegPath ?? this.ffmpegPath,
-        cookiesFromBrowser: cookiesFromBrowser ?? this.cookiesFromBrowser,
-      );
+  }) => AppSettings(
+    saveDirectory: saveDirectory ?? this.saveDirectory,
+    defaultBitrateKbps: defaultBitrateKbps ?? this.defaultBitrateKbps,
+    embedMetadata: embedMetadata ?? this.embedMetadata,
+    ytDlpPath: ytDlpPath ?? this.ytDlpPath,
+    ffmpegPath: ffmpegPath ?? this.ffmpegPath,
+    cookiesFromBrowser: cookiesFromBrowser ?? this.cookiesFromBrowser,
+  );
 }

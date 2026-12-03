@@ -3,12 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 
 class LabeledCheckbox extends StatelessWidget {
-  const LabeledCheckbox({
-    super.key,
-    required this.value,
-    required this.label,
-    required this.onChanged,
-  });
+  const LabeledCheckbox({super.key, required this.value, required this.label, required this.onChanged});
 
   final bool value;
   final String label;

@@ -10,11 +10,17 @@ class ExportRequest {
     required this.bitrateKbps,
     required this.outputDirectory,
     required this.fileName,
+    required this.sourceUrl,
+    this.videoHeight = 720,
     this.title = '',
     this.artist = '',
   });
 
   final PreparedAudio audio;
+
+  /// Link gốc: cần để tải video khi xuất MP4.
+  final String sourceUrl;
+  final int? videoHeight;
   final TrimSelection selection;
   final ExportFormat format;
   final int bitrateKbps;
@@ -32,8 +38,10 @@ class TrimOutcome {
     required this.fileName,
     required this.outputDirectory,
     required this.bitrateKbps,
+    this.videoHeight = 720,
   });
 
+  final int? videoHeight;
   final TrimSelection selection;
   final ExportFormat format;
   final String fileName;
@@ -43,8 +51,14 @@ class TrimOutcome {
 
 /// Thông tin một file vừa xuất xong (để ghi lịch sử).
 class ExportedClip {
-  const ExportedClip({required this.path, required this.title, required this.bitrateKbps});
+  const ExportedClip({
+    required this.path,
+    required this.title,
+    required this.bitrateKbps,
+    required this.qualityLabel,
+  });
   final String path;
   final String title;
   final int bitrateKbps;
+  final String qualityLabel;
 }

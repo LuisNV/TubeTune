@@ -105,17 +105,19 @@ void _settings() {
     ..registerLazySingleton(() => DetectBrowsers(sl()))
     ..registerLazySingleton(() => GetAppVersion(sl()))
     ..registerLazySingleton(() => PickExecutable(sl()))
-    ..registerLazySingleton(() => SettingsViewModel(
-          getSettings: sl(),
-          watchSettings: sl(),
-          updateSettings: sl(),
-          pickSaveDirectory: sl(),
-          checkTools: sl(),
-          detectBrowsers: sl(),
-          getAppVersion: sl(),
-          pickExecutable: sl(),
-          initial: sl<SettingsRepository>().current,
-        ));
+    ..registerLazySingleton(
+      () => SettingsViewModel(
+        getSettings: sl(),
+        watchSettings: sl(),
+        updateSettings: sl(),
+        pickSaveDirectory: sl(),
+        checkTools: sl(),
+        detectBrowsers: sl(),
+        getAppVersion: sl(),
+        pickExecutable: sl(),
+        initial: sl<SettingsRepository>().current,
+      ),
+    );
 }
 
 void _videoInfo() {
@@ -138,13 +140,15 @@ void _download() {
     ..registerLazySingleton(() => OpenDownloadedFile(sl()))
     ..registerLazySingleton(() => RevealDownloadedFile(sl()))
     ..registerFactory(() => DownloadOptionsViewModel())
-    ..registerLazySingleton(() => DownloadQueueViewModel(
-          watchQueue: sl(),
-          manageDownload: sl(),
-          clearFinished: sl(),
-          openFile: sl(),
-          revealFile: sl(),
-        ));
+    ..registerLazySingleton(
+      () => DownloadQueueViewModel(
+        watchQueue: sl(),
+        manageDownload: sl(),
+        clearFinished: sl(),
+        openFile: sl(),
+        revealFile: sl(),
+      ),
+    );
 }
 
 void _trim() {
@@ -158,17 +162,19 @@ void _trim() {
     ..registerLazySingleton(() => ExportClip(sl()))
     ..registerLazySingleton(() => OpenExportedFile(sl()))
     ..registerFactory(() => PreviewPlayback(sl()))
-    ..registerFactoryParam<TrimViewModel, TrimSource, void>((source, _) => TrimViewModel(
-          source: source,
-          prepare: sl(),
-          loadWaveform: sl(),
-          exportClip: sl(),
-          playback: sl(),
-          openFile: sl(),
-          // Cầu nối sang feature settings, chỉ ở composition root.
-          pickDirectory: (initial) async =>
-              (await sl<SettingsRepository>().pickDirectory(initial: initial)).valueOrNull,
-        ));
+    ..registerFactoryParam<TrimViewModel, TrimSource, void>(
+      (source, _) => TrimViewModel(
+        source: source,
+        prepare: sl(),
+        loadWaveform: sl(),
+        exportClip: sl(),
+        playback: sl(),
+        openFile: sl(),
+        // Cầu nối sang feature settings, chỉ ở composition root.
+        pickDirectory: (initial) async =>
+            (await sl<SettingsRepository>().pickDirectory(initial: initial)).valueOrNull,
+      ),
+    );
 }
 
 void _history() {
@@ -181,23 +187,26 @@ void _history() {
     ..registerLazySingleton(() => RemoveHistoryEntry(sl()))
     ..registerLazySingleton(() => ClearHistory(sl()))
     ..registerLazySingleton(() => CheckHistoryFileExists(sl()))
-    ..registerFactory(() => HistoryViewModel(
-          getHistory: sl(),
-          watchHistory: sl(),
-          removeEntry: sl(),
-          clearHistory: sl(),
-          openFile: OpenHistoryFile(sl()),
-          revealFile: OpenHistoryFile(sl(), reveal: true),
-          fileExists: sl(),
-        ));
+    ..registerFactory(
+      () => HistoryViewModel(
+        getHistory: sl(),
+        watchHistory: sl(),
+        removeEntry: sl(),
+        clearHistory: sl(),
+        openFile: OpenHistoryFile(sl()),
+        revealFile: OpenHistoryFile(sl(), reveal: true),
+        fileExists: sl(),
+      ),
+    );
 }
 
 void _home() {
   sl.registerFactoryParam<HomeViewModel, VideoInfoViewModel, DownloadOptionsViewModel>(
-      (video, options) => HomeViewModel(
-        video: video,
-        options: options,
-        enqueue: sl(),
-        settings: () => sl<SettingsRepository>().current,
-      ));
+    (video, options) => HomeViewModel(
+      video: video,
+      options: options,
+      enqueue: sl(),
+      settings: () => sl<SettingsRepository>().current,
+    ),
+  );
 }

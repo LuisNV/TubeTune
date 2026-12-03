@@ -29,10 +29,8 @@ abstract final class AppRouter {
       case Routes.history:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => ChangeNotifierProvider(
-            create: (_) => sl<HistoryViewModel>(),
-            child: const HistoryPage(),
-          ),
+          builder: (_) =>
+              ChangeNotifierProvider(create: (_) => sl<HistoryViewModel>(), child: const HistoryPage()),
         );
       case Routes.home:
       default:

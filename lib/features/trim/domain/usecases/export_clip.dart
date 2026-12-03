@@ -32,6 +32,8 @@ class ExportClip {
         fileName: sanitizeFileName(stripExtension(request.fileName)),
         title: request.title,
         artist: request.artist,
+        sourceUrl: request.sourceUrl,
+        videoHeight: request.videoHeight,
       ),
       onProgress: onProgress,
     );

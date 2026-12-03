@@ -8,6 +8,8 @@ class TrimSource {
     required this.saveDirectory,
     this.durationSeconds,
     this.bitrateKbps = 320,
+    this.preferVideo = false,
+    this.videoHeight = 720,
   });
 
   final String url;
@@ -17,4 +19,10 @@ class TrimSource {
   final String saveDirectory;
   final int? durationSeconds;
   final int bitrateKbps;
+
+  /// Mở màn Cắt đoạn với định dạng MP4 được chọn sẵn.
+  final bool preferVideo;
+
+  /// Chiều cao video tối đa khi xuất MP4, `null` = tốt nhất.
+  final int? videoHeight;
 }

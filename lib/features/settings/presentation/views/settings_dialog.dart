@@ -15,12 +15,10 @@ class SettingsDialog extends StatefulWidget {
   const SettingsDialog({super.key});
 
   static Future<void> show(BuildContext context) => showDialog<void>(
-        context: context,
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<SettingsViewModel>(),
-          child: const SettingsDialog(),
-        ),
-      );
+    context: context,
+    builder: (_) =>
+        ChangeNotifierProvider.value(value: context.read<SettingsViewModel>(), child: const SettingsDialog()),
+  );
 
   @override
   State<SettingsDialog> createState() => _SettingsDialogState();
@@ -72,14 +70,18 @@ class _SettingsDialogState extends State<SettingsDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(children: [
-                Expanded(child: Text('Cài đặt', style: AppTheme.display(size: 22, weight: FontWeight.w700))),
-                IconButton(
-                  tooltip: 'Đóng',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
-              ]),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Cài đặt', style: AppTheme.display(size: 22, weight: FontWeight.w700)),
+                  ),
+                  IconButton(
+                    tooltip: 'Đóng',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
               const SectionLabel('Thư mục lưu mặc định'),
               const SizedBox(height: 8),
@@ -87,14 +89,18 @@ class _SettingsDialogState extends State<SettingsDialog> {
               const SizedBox(height: 16),
               const SectionLabel('Chất lượng mặc định'),
               const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final k in const [128, 192, 256, 320])
-                  SelectChip(
-                    label: '$k kbps',
-                    selected: s.defaultBitrateKbps == k,
-                    onTap: () => vm.setDefaultBitrate(k),
-                  ),
-              ]),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final k in const [128, 192, 256, 320])
+                    SelectChip(
+                      label: '$k kbps',
+                      selected: s.defaultBitrateKbps == k,
+                      onTap: () => vm.setDefaultBitrate(k),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               LabeledCheckbox(
                 value: s.embedMetadata,
@@ -111,15 +117,19 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final e in vm.browserOptions)
-                  SelectChip(
-                    label: vm.isBrowserInstalled(e.key) ? e.value : '${e.value} (không thấy trên máy)',
-                    selected: s.cookiesFromBrowser == e.key,
-                    muted: !vm.isBrowserInstalled(e.key),
-                    onTap: () => vm.setCookiesBrowser(e.key),
-                  ),
-              ]),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final e in vm.browserOptions)
+                    SelectChip(
+                      label: vm.isBrowserInstalled(e.key) ? e.value : '${e.value} (không thấy trên máy)',
+                      selected: s.cookiesFromBrowser == e.key,
+                      muted: !vm.isBrowserInstalled(e.key),
+                      onTap: () => vm.setCookiesBrowser(e.key),
+                    ),
+                ],
+              ),
               const Divider(height: 32),
               const SectionLabel('Công cụ'),
               const SizedBox(height: 4),
@@ -158,19 +168,21 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 Text(vm.error!, style: const TextStyle(color: AppColors.danger, fontSize: 13)),
               ],
               const SizedBox(height: 20),
-              Row(children: [
-                Expanded(
-                  child: Text(
-                    vm.version.isEmpty ? '' : 'TubeTune phiên bản ${vm.version}',
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      vm.version.isEmpty ? '' : 'TubeTune phiên bản ${vm.version}',
+                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    ),
                   ),
-                ),
-                FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size(140, 44)),
-                  onPressed: () => vm.saveToolPaths(ytDlp: _ytDlp.text, ffmpeg: _ffmpeg.text),
-                  child: const Text('Lưu & kiểm tra'),
-                ),
-              ]),
+                  FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size(140, 44)),
+                    onPressed: () => vm.saveToolPaths(ytDlp: _ytDlp.text, ffmpeg: _ffmpeg.text),
+                    child: const Text('Lưu & kiểm tra'),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

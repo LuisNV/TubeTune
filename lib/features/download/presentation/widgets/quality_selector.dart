@@ -2,35 +2,59 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../domain/entities/audio_quality.dart';
 
-/// Lưới 3 ô chọn chất lượng âm thanh.
+/// Một ô trong bộ chọn chất lượng.
+class QualityOption {
+  const QualityOption(this.label, this.note);
+  final String label;
+  final String note;
+}
+
+/// Hàng ô chọn chất lượng (âm thanh hoặc video).
 class QualitySelector extends StatelessWidget {
   const QualitySelector({
     super.key,
     required this.options,
-    required this.selected,
+    required this.selectedIndex,
     required this.onSelected,
   });
 
-  final List<AudioQuality> options;
-  final AudioQuality selected;
-  final ValueChanged<AudioQuality> onSelected;
+  final List<QualityOption> options;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < options.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(child: _tile(options[i])),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Màn hẹp: 2 cột để chữ không bị cắt.
+        final perRow = c.maxWidth < 520 && options.length > 3 ? 2 : options.length;
+        final rows = <List<int>>[];
+        for (var i = 0; i < options.length; i += perRow) {
+          rows.add([for (var j = i; j < (i + perRow).clamp(0, options.length); j++) j]);
+        }
+        return Column(
+          children: [
+            for (var r = 0; r < rows.length; r++) ...[
+              if (r > 0) const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (var k = 0; k < perRow; k++) ...[
+                    if (k > 0) const SizedBox(width: 10),
+                    Expanded(child: k < rows[r].length ? _tile(rows[r][k]) : const SizedBox.shrink()),
+                  ],
+                ],
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 
-  Widget _tile(AudioQuality q) {
-    final on = q.kbps == selected.kbps;
+  Widget _tile(int index) {
+    final q = options[index];
+    final on = index == selectedIndex;
     return Semantics(
       selected: on,
       button: true,
@@ -42,7 +66,7 @@ class QualitySelector extends StatelessWidget {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => onSelected(q),
+          onTap: () => onSelected(index),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 64),
             child: Padding(
@@ -51,7 +75,12 @@ class QualitySelector extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(q.label, style: AppTheme.display(size: 18)),
+                  Text(
+                    q.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.display(size: 18),
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     q.note,

@@ -5,6 +5,7 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/platform/file_launcher.dart';
 import '../../../../core/process/yt_dlp_client.dart';
 import '../../../../core/utils/result.dart';
+import '../../domain/entities/export_format.dart';
 import '../../domain/entities/export_request.dart';
 import '../../domain/entities/prepared_audio.dart';
 import '../../domain/entities/waveform.dart';
@@ -31,11 +32,18 @@ class TrimRepositoryImpl implements TrimRepository {
     final r = await _guard(() => _source.export(request, onProgress));
     final path = r.valueOrNull;
     if (path != null) {
-      _exports.add(ExportedClip(
-        path: path,
-        title: request.title.isEmpty ? request.fileName : request.title,
-        bitrateKbps: request.bitrateKbps,
-      ));
+      _exports.add(
+        ExportedClip(
+          path: path,
+          title: request.title.isEmpty ? request.fileName : request.title,
+          bitrateKbps: request.bitrateKbps,
+          qualityLabel: request.format.isVideo
+              ? 'MP4 · ${request.videoHeight == null ? 'tốt nhất' : '${request.videoHeight}p'}'
+              : request.format == ExportFormat.ringtone
+              ? 'Nhạc chuông'
+              : '${request.bitrateKbps} kbps',
+        ),
+      );
     }
     return r;
   }
@@ -44,8 +52,9 @@ class TrimRepositoryImpl implements TrimRepository {
   Stream<ExportedClip> watchExports() => _exports.stream;
 
   @override
-  Future<Result<Unit>> open(String path) async =>
-      await _launcher.openFile(path) ? const Success(unit) : const Error(StorageFailure('Không mở được file'));
+  Future<Result<Unit>> open(String path) async => await _launcher.openFile(path)
+      ? const Success(unit)
+      : const Error(StorageFailure('Không mở được file'));
 
   Future<Result<T>> _guard<T>(Future<T> Function() body) async {
     try {
@@ -55,8 +64,7 @@ class TrimRepositoryImpl implements TrimRepository {
     } on ProcessCancelledException {
       return const Error(CancelledFailure());
     } on ProcessException catch (e) {
-      return Error(ProcessFailure(
-          YtDlpClient.friendlyError(e.message)));
+      return Error(ProcessFailure(YtDlpClient.friendlyError(e.message)));
     } catch (e) {
       return Error(UnexpectedFailure(e.toString()));
     }

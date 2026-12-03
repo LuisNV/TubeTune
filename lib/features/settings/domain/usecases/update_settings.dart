@@ -21,9 +21,11 @@ class UpdateSettings implements UseCase<AppSettings, AppSettings> {
     if (!AppSettings.supportedBrowsers.containsKey(params.cookiesFromBrowser)) {
       return const Error(ValidationFailure('Trình duyệt không được hỗ trợ'));
     }
-    return _repo.save(params.copyWith(
-      ytDlpPath: params.ytDlpPath.trim().isEmpty ? 'yt-dlp' : params.ytDlpPath.trim(),
-      ffmpegPath: params.ffmpegPath.trim().isEmpty ? 'ffmpeg' : params.ffmpegPath.trim(),
-    ));
+    return _repo.save(
+      params.copyWith(
+        ytDlpPath: params.ytDlpPath.trim().isEmpty ? 'yt-dlp' : params.ytDlpPath.trim(),
+        ffmpegPath: params.ffmpegPath.trim().isEmpty ? 'ffmpeg' : params.ffmpegPath.trim(),
+      ),
+    );
   }
 }

@@ -40,55 +40,71 @@ class AudioDownloadDataSourceImpl implements AudioDownloadDataSource {
       final target = _uniquePath(request.outputDirectory, request.fileName, request.format.extension);
 
       if (request.clip == null) {
-        final job = await _ytDlp.start(request.url, _extractArgs(request, target));
+        final job = await _ytDlp.start(
+          request.url,
+          _fullArgs(request, target),
+          streams: request.isVideo ? 2 : 1,
+        );
         cancelCurrent = job.cancel;
         if (cancelled) job.cancel();
-        job.progress.listen((e) => onProgress(
-              e.phase == YtDlpPhase.converting ? 0.99 : (e.percent ?? 0) * 0.98,
-              e.phase == YtDlpPhase.converting,
-            ));
+        job.progress.listen(
+          (e) => onProgress(
+            e.phase == YtDlpPhase.converting ? 0.99 : (e.percent ?? 0) * 0.98,
+            e.phase == YtDlpPhase.converting,
+          ),
+        );
         return job.result;
       }
 
-      // Có đoạn cắt: tải audio gốc vào thư mục tạm rồi cắt bằng ffmpeg.
+      // Có đoạn cắt: tải bản gốc vào thư mục tạm rồi cắt bằng ffmpeg.
       final tmpDir = Directory(p.join((await getTemporaryDirectory()).path, 'tubetune', 'dl'));
       await tmpDir.create(recursive: true);
       final stamp = DateTime.now().microsecondsSinceEpoch;
       final job = await _ytDlp.start(request.url, [
-        '-f', 'bestaudio[ext=m4a]/bestaudio/best',
-        '-o', _escape(p.join(tmpDir.path, '$stamp.%(ext)s')),
-      ]);
+        if (request.isVideo)
+          ...mp4FormatArgs(request.videoHeight)
+        else ...[
+          '-f',
+          'bestaudio[ext=m4a]/bestaudio/best',
+        ],
+        '-o',
+        _escape(p.join(tmpDir.path, '$stamp.%(ext)s')),
+      ], streams: request.isVideo ? 2 : 1);
       cancelCurrent = job.cancel;
       if (cancelled) job.cancel();
-      job.progress.listen((e) => onProgress((e.percent ?? 0) * 0.8, false));
+      // Video mã hoá lại lâu hơn nên dành nhiều phần tiến độ hơn cho bước cắt.
+      final dlShare = request.isVideo ? 0.6 : 0.8;
+      job.progress.listen((e) => onProgress((e.percent ?? 0) * dlShare, false));
       final source = await job.result;
       if (cancelled) throw const ProcessCancelledException();
 
       try {
         final clip = request.clip!;
-        onProgress(0.8, true);
+        onProgress(dlShare, true);
         await _ffmpeg.run(
-          [
-            '-ss', '${clip.startSeconds}',
-            '-to', '${clip.endSeconds}',
-            '-i', source,
-            '-vn',
-            if (_filters(request).isNotEmpty) ...['-af', _filters(request)],
-            ..._codecArgs(request.format, request.bitrateKbps),
-            if (request.embedMetadata) ...[
-              '-metadata', 'title=${request.title}',
-              if (request.artist.isNotEmpty) ...['-metadata', 'artist=${request.artist}'],
-            ],
-            target,
-          ],
+          clipArgs(
+            input: source,
+            output: target,
+            start: clip.startSeconds,
+            end: clip.endSeconds,
+            container: switch (request.format) {
+              MediaFormat.mp3 => ClipContainer.mp3,
+              MediaFormat.m4a => ClipContainer.m4a,
+              MediaFormat.mp4 => ClipContainer.mp4,
+            },
+            audioKbps: request.bitrateKbps,
+            fadeIn: clip.fadeIn,
+            fadeOut: clip.fadeOut,
+            fadeSeconds: clip.fadeSeconds,
+            title: request.embedMetadata ? request.title : '',
+            artist: request.embedMetadata ? request.artist : '',
+          ),
           onStarted: (c) {
             cancelCurrent = c;
             if (cancelled) c();
           },
-          onProgress: (sec) => onProgress(
-            0.8 + 0.2 * (sec / clip.lengthSeconds).clamp(0, 1),
-            true,
-          ),
+          onProgress: (sec) =>
+              onProgress(dlShare + (1 - dlShare) * (sec / clip.lengthSeconds).clamp(0, 1), true),
         );
         return target;
       } finally {
@@ -102,30 +118,26 @@ class AudioDownloadDataSourceImpl implements AudioDownloadDataSource {
     });
   }
 
-  List<String> _extractArgs(DownloadRequest r, String target) {
+  List<String> _fullArgs(DownloadRequest r, String target) {
     final base = p.withoutExtension(target);
+    final meta = r.embedMetadata
+        ? ['--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg']
+        : const <String>[];
+    if (r.isVideo) {
+      return [...mp4FormatArgs(r.videoHeight), ...meta, '-o', '${_escape(base)}.%(ext)s'];
+    }
     return [
-      '-f', 'bestaudio/best',
+      '-f',
+      'bestaudio/best',
       '-x',
-      '--audio-format', r.format.extension,
-      '--audio-quality', '${r.bitrateKbps}K',
-      if (r.embedMetadata) ...['--embed-metadata', '--embed-thumbnail', '--convert-thumbnails', 'jpg'],
-      '-o', '${_escape(base)}.%(ext)s',
+      '--audio-format',
+      r.format.extension,
+      '--audio-quality',
+      '${r.bitrateKbps}K',
+      ...meta,
+      '-o',
+      '${_escape(base)}.%(ext)s',
     ];
-  }
-
-  static List<String> _codecArgs(AudioFormat f, int kbps) => switch (f) {
-        AudioFormat.mp3 => ['-c:a', 'libmp3lame', '-b:a', '${kbps}k'],
-        AudioFormat.m4a => ['-c:a', 'aac', '-b:a', '${kbps}k'],
-      };
-
-  static String _filters(DownloadRequest r) {
-    final c = r.clip!;
-    final fade = c.fadeSeconds.clamp(0, c.lengthSeconds ~/ 2);
-    return [
-      if (c.fadeIn && fade > 0) 'afade=t=in:st=0:d=$fade',
-      if (c.fadeOut && fade > 0) 'afade=t=out:st=${c.lengthSeconds - fade}:d=$fade',
-    ].join(',');
   }
 
   /// `%` có nghĩa đặc biệt trong output template của yt-dlp.

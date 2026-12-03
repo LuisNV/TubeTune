@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tubetune/core/process/ffmpeg_client.dart';
 import 'package:tubetune/core/process/yt_dlp_client.dart';
 import 'package:tubetune/core/utils/file_name.dart';
 import 'package:tubetune/core/utils/time_format.dart';
@@ -43,15 +44,54 @@ void main() {
   test('nhận diện lỗi xác nhận bot của YouTube', () {
     expect(
       YtDlpClient.isBotCheck(
-          "[youtube] bq6CqXpfwuM: Sign in to confirm you’re not a bot. This helps protect our community."),
+        "[youtube] bq6CqXpfwuM: Sign in to confirm you’re not a bot. This helps protect our community.",
+      ),
       isTrue,
     );
     expect(YtDlpClient.isBotCheck('Private video'), isFalse);
   });
 
   test('nhận diện lỗi không đọc được cookies', () {
-    const msg = 'could not find chrome cookies database in "/Users/x/Library/Application Support/Google/Chrome"';
+    const msg =
+        'could not find chrome cookies database in "/Users/x/Library/Application Support/Google/Chrome"';
     expect(YtDlpClient.isCookieError(msg), isTrue);
     expect(YtDlpClient.friendlyError(msg), YtDlpClient.cookieHint);
+  });
+
+  test('parseTimecode', () {
+    expect(parseTimecode('45'), 45);
+    expect(parseTimecode('1:05'), 65);
+    expect(parseTimecode('01:02:05'), 3725);
+    expect(parseTimecode('1:75'), isNull);
+    expect(parseTimecode('abc'), isNull);
+    expect(parseTimecode(''), isNull);
+  });
+
+  test('TrimSelection kéo cả khung giữ độ dài', () {
+    final s = TrimSelection.full(240).withStart(45).withEnd(85);
+    final moved = s.moveTo(100);
+    expect([moved.start, moved.end], [100, 140]);
+    final atEnd = s.moveTo(230);
+    expect([atEnd.start, atEnd.end], [200, 240]);
+    final ring = TrimSelection.full(240).withStart(220).withLength(40);
+    expect([ring.start, ring.end], [200, 240]);
+  });
+
+  test('clipArgs cho MP4 có fade hình và tiếng', () {
+    final args = clipArgs(
+      input: 'in.mp4',
+      output: 'out.mp4',
+      start: 10,
+      end: 40,
+      container: ClipContainer.mp4,
+      fadeIn: true,
+      fadeOut: true,
+    );
+    expect(args, containsAllInOrder(['-ss', '10', '-to', '40', '-i', 'in.mp4']));
+    expect(args, contains('fade=t=in:st=0:d=2,fade=t=out:st=28:d=2'));
+    expect(args, contains('afade=t=in:st=0:d=2,afade=t=out:st=28:d=2'));
+    expect(args, contains('libx264'));
+    expect(args, isNot(contains('-vn')));
+    expect(args.last, 'out.mp4');
   });
 }

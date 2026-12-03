@@ -7,10 +7,7 @@ class VideoInfoModel {
   static VideoInfo fromJson(Map<String, dynamic> json) {
     final isPlaylist = json['_type'] == 'playlist';
     final entries = isPlaylist
-        ? ((json['entries'] as List?) ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(fromJson)
-            .toList()
+        ? ((json['entries'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(fromJson).toList()
         : const <VideoInfo>[];
     final id = '${json['id'] ?? ''}';
     final url = (json['webpage_url'] ?? json['url'] ?? 'https://www.youtube.com/watch?v=$id') as String;
@@ -18,7 +15,9 @@ class VideoInfoModel {
     return VideoInfo(
       id: id,
       url: url,
-      title: (json['title'] as String?)?.trim().isNotEmpty == true ? json['title'] as String : 'Không có tiêu đề',
+      title: (json['title'] as String?)?.trim().isNotEmpty == true
+          ? json['title'] as String
+          : 'Không có tiêu đề',
       channel: (json['channel'] ?? json['uploader'] ?? json['playlist_uploader'] ?? '') as String,
       durationSeconds: (json['duration'] as num?)?.round(),
       thumbnailUrl: _thumbnail(json),

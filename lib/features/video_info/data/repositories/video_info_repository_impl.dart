@@ -23,8 +23,7 @@ class VideoInfoRepositoryImpl implements VideoInfoRepository {
     } on ToolNotFoundException catch (e) {
       return Error(ToolNotFoundFailure(e.toString()));
     } on ProcessException catch (e) {
-      return Error(ProcessFailure(
-          YtDlpClient.friendlyError(e.message)));
+      return Error(ProcessFailure(YtDlpClient.friendlyError(e.message)));
     } catch (e) {
       return Error(UnexpectedFailure('Không đọc được thông tin video: $e'));
     }

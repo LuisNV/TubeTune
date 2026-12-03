@@ -8,6 +8,8 @@ class HistoryEntry {
     required this.createdAt,
     this.sourceUrl,
     this.isClip = false,
+    this.qualityLabel = '',
+    this.isVideo = false,
   });
 
   final String id;
@@ -17,4 +19,10 @@ class HistoryEntry {
   final DateTime createdAt;
   final String? sourceUrl;
   final bool isClip;
+
+  /// vd. "320 kbps", "MP4 · 720p". Rỗng với dữ liệu cũ → dùng [bitrateKbps].
+  final String qualityLabel;
+  final bool isVideo;
+
+  String get displayQuality => qualityLabel.isNotEmpty ? qualityLabel : '$bitrateKbps kbps';
 }
