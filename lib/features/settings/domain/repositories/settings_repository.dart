@@ -15,4 +15,7 @@ abstract interface class SettingsRepository {
 
   /// Các trình duyệt có dữ liệu trên máy (khoá trong [AppSettings.supportedBrowsers]).
   Set<String> installedBrowsers();
+
+  /// Phiên bản ứng dụng, vd. `1.0.1 (2)`.
+  Future<String> appVersion();
 }

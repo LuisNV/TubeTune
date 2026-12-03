@@ -12,3 +12,4 @@ pubspec_overrides.yaml
 **/ephemeral/
 **/Flutter/GeneratedPluginRegistrant.swift
 **/Pods/
+dist/

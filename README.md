@@ -94,3 +94,20 @@ features/<feature>/
 flutter analyze
 flutter test
 ```
+
+## Build & cập nhật phiên bản (macOS)
+
+Số phiên bản nằm ở `pubspec.yaml` (`version: 1.0.0+1` = tên phiên bản `1.0.0`, build `1`)
+và hiện trong **Cài đặt** của app.
+
+```bash
+./scripts/release_macos.sh          # tăng patch: 1.0.0+1 -> 1.0.1+2, build, cài đè /Applications
+./scripts/release_macos.sh minor    # 1.0.1+2 -> 1.1.0+3
+./scripts/release_macos.sh major    # -> 2.0.0+…
+./scripts/release_macos.sh 1.4.0    # đặt phiên bản cụ thể
+./scripts/release_macos.sh keep     # giữ số phiên bản, chỉ build lại
+```
+
+Script build bản release, cài đè `TubeTune.app` vào `/Applications` và tạo file zip trong `dist/`.
+Sau mỗi lần cài bản mới, kiểm tra lại quyền **Full Disk Access** của TubeTune (macOS có thể coi bản build
+mới là app khác).

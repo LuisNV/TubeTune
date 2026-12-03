@@ -36,6 +36,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     _ffmpeg = TextEditingController(text: vm.settings.ffmpegPath);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       vm.detectBrowsers();
+      vm.loadVersion();
       vm.checkTools();
     });
   }
@@ -146,14 +147,19 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 Text(vm.error!, style: const TextStyle(color: AppColors.danger, fontSize: 13)),
               ],
               const SizedBox(height: 20),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton(
+              Row(children: [
+                Expanded(
+                  child: Text(
+                    vm.version.isEmpty ? '' : 'TubeTune phiên bản ${vm.version}',
+                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  ),
+                ),
+                FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size(140, 44)),
                   onPressed: () => vm.saveToolPaths(ytDlp: _ytDlp.text, ffmpeg: _ffmpeg.text),
                   child: const Text('Lưu & kiểm tra'),
                 ),
-              ),
+              ]),
             ],
           ),
         ),

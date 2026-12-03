@@ -6,6 +6,7 @@ import '../../domain/entities/app_settings.dart';
 import '../../domain/entities/tool_status.dart';
 import '../../domain/usecases/check_tools.dart';
 import '../../domain/usecases/detect_browsers.dart';
+import '../../domain/usecases/get_app_version.dart';
 import '../../domain/usecases/get_settings.dart';
 import '../../domain/usecases/pick_save_directory.dart';
 import '../../domain/usecases/update_settings.dart';
@@ -19,12 +20,14 @@ class SettingsViewModel extends BaseViewModel {
     required PickSaveDirectory pickSaveDirectory,
     required CheckTools checkTools,
     required DetectBrowsers detectBrowsers,
+    required GetAppVersion getAppVersion,
     required AppSettings initial,
   })  : _getSettings = getSettings,
         _updateSettings = updateSettings,
         _pickSaveDirectory = pickSaveDirectory,
         _checkTools = checkTools,
         _detectBrowsers = detectBrowsers,
+        _getAppVersion = getAppVersion,
         _settings = initial {
     _sub = watchSettings(const NoParams()).listen((s) {
       _settings = s;
@@ -37,6 +40,15 @@ class SettingsViewModel extends BaseViewModel {
   final PickSaveDirectory _pickSaveDirectory;
   final CheckTools _checkTools;
   final DetectBrowsers _detectBrowsers;
+  final GetAppVersion _getAppVersion;
+
+  String _version = '';
+  String get version => _version;
+
+  Future<void> loadVersion() async {
+    _version = await _getAppVersion();
+    notify();
+  }
   late final StreamSubscription<AppSettings> _sub;
 
   AppSettings _settings;

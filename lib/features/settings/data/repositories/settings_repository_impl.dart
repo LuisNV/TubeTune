@@ -8,6 +8,7 @@ import '../../../../core/utils/result.dart';
 import '../../domain/entities/app_settings.dart';
 import '../../domain/entities/tool_status.dart';
 import '../../domain/repositories/settings_repository.dart';
+import '../datasources/app_info_data_source.dart';
 import '../datasources/browser_detection_data_source.dart';
 import '../datasources/directory_picker_data_source.dart';
 import '../datasources/settings_local_data_source.dart';
@@ -17,12 +18,13 @@ import '../models/app_settings_model.dart';
 /// Repository cài đặt. Đồng thời cung cấp [ToolPaths] cho core,
 /// nên các client yt-dlp/ffmpeg luôn dùng đường dẫn mới nhất.
 class SettingsRepositoryImpl implements SettingsRepository, ToolPaths {
-  SettingsRepositoryImpl(this._local, this._picker, this._toolCheck, this._browsers);
+  SettingsRepositoryImpl(this._local, this._picker, this._toolCheck, this._browsers, this._appInfo);
 
   final SettingsLocalDataSource _local;
   final DirectoryPickerDataSource _picker;
   final ToolCheckDataSource _toolCheck;
   final BrowserDetectionDataSource _browsers;
+  final AppInfoDataSource _appInfo;
 
   final _controller = StreamController<AppSettings>.broadcast();
   AppSettings _current =
@@ -81,6 +83,15 @@ class SettingsRepositoryImpl implements SettingsRepository, ToolPaths {
         _toolCheck.check('yt-dlp', _current.ytDlpPath, ['--version']),
         _toolCheck.check('ffmpeg', _current.ffmpegPath, ['-version']),
       ]);
+
+  @override
+  Future<String> appVersion() async {
+    try {
+      return await _appInfo.version();
+    } catch (_) {
+      return '';
+    }
+  }
 
   @override
   Set<String> installedBrowsers() {
