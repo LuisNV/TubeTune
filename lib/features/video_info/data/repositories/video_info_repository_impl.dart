@@ -1,5 +1,6 @@
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/process/yt_dlp_client.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/video_info.dart';
 import '../../domain/repositories/video_info_repository.dart';
@@ -22,7 +23,8 @@ class VideoInfoRepositoryImpl implements VideoInfoRepository {
     } on ToolNotFoundException catch (e) {
       return Error(ToolNotFoundFailure(e.toString()));
     } on ProcessException catch (e) {
-      return Error(ProcessFailure(e.message));
+      return Error(ProcessFailure(
+          YtDlpClient.isBotCheck(e.message) ? YtDlpClient.botCheckHint : e.message));
     } catch (e) {
       return Error(UnexpectedFailure('Không đọc được thông tin video: $e'));
     }

@@ -22,9 +22,25 @@ class YtDlpClient {
 
   static final _percent = RegExp(r'\[download\]\s+(\d+(?:\.\d+)?)%');
 
+  List<String> get _cookieArgs {
+    final browser = _paths.cookiesFromBrowser.trim();
+    return browser.isEmpty ? const [] : ['--cookies-from-browser', browser];
+  }
+
+  /// YouTube yêu cầu đăng nhập để xác nhận không phải bot.
+  static bool isBotCheck(String message) {
+    final m = message.toLowerCase();
+    return m.contains('confirm you') && m.contains('not a bot') || m.contains('sign in to confirm');
+  }
+
+  static const botCheckHint =
+      'YouTube yêu cầu xác nhận không phải bot. Vào Cài đặt → "Dùng đăng nhập YouTube từ trình duyệt", '
+      'chọn trình duyệt bạn đã đăng nhập YouTube rồi thử lại.';
+
   /// Lấy metadata JSON (playlist được trả về dạng phẳng).
   Future<Map<String, dynamic>> fetchJson(String url) async {
     final out = await _runner.run(_paths.ytDlp, [
+      ..._cookieArgs,
       '--dump-single-json',
       '--flat-playlist',
       '--no-warnings',
@@ -46,6 +62,7 @@ class YtDlpClient {
   /// tham số in tiến độ và in đường dẫn file cuối cùng.
   Future<YtDlpJob> start(String url, List<String> args) async {
     final process = await _runner.start(_paths.ytDlp, [
+      ..._cookieArgs,
       '--newline',
       '--no-colors',
       '--no-playlist',

@@ -6,6 +6,7 @@ class AppSettings {
     this.embedMetadata = true,
     this.ytDlpPath = 'yt-dlp',
     this.ffmpegPath = 'ffmpeg',
+    this.cookiesFromBrowser = '',
   });
 
   final String saveDirectory;
@@ -14,12 +15,28 @@ class AppSettings {
   final String ytDlpPath;
   final String ffmpegPath;
 
+  /// Trình duyệt lấy cookies YouTube; rỗng = không dùng.
+  final String cookiesFromBrowser;
+
+  static const supportedBrowsers = {
+    '': 'Không dùng',
+    'chrome': 'Chrome',
+    'safari': 'Safari',
+    'firefox': 'Firefox',
+    'edge': 'Edge',
+    'brave': 'Brave',
+    'opera': 'Opera',
+    'vivaldi': 'Vivaldi',
+    'chromium': 'Chromium',
+  };
+
   AppSettings copyWith({
     String? saveDirectory,
     int? defaultBitrateKbps,
     bool? embedMetadata,
     String? ytDlpPath,
     String? ffmpegPath,
+    String? cookiesFromBrowser,
   }) =>
       AppSettings(
         saveDirectory: saveDirectory ?? this.saveDirectory,
@@ -27,5 +44,6 @@ class AppSettings {
         embedMetadata: embedMetadata ?? this.embedMetadata,
         ytDlpPath: ytDlpPath ?? this.ytDlpPath,
         ffmpegPath: ffmpegPath ?? this.ffmpegPath,
+        cookiesFromBrowser: cookiesFromBrowser ?? this.cookiesFromBrowser,
       );
 }

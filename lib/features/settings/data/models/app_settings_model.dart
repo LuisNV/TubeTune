@@ -10,6 +10,7 @@ class AppSettingsModel {
   static const kEmbed = 'settings.embedMetadata';
   static const kYtDlp = 'settings.ytDlpPath';
   static const kFfmpeg = 'settings.ffmpegPath';
+  static const kCookies = 'settings.cookiesFromBrowser';
 
   factory AppSettingsModel.fromMap(Map<String, Object?> map, {required String fallbackDir}) =>
       AppSettingsModel(AppSettings(
@@ -18,6 +19,7 @@ class AppSettingsModel {
         embedMetadata: (map[kEmbed] as bool?) ?? true,
         ytDlpPath: (map[kYtDlp] as String?) ?? 'yt-dlp',
         ffmpegPath: (map[kFfmpeg] as String?) ?? 'ffmpeg',
+        cookiesFromBrowser: (map[kCookies] as String?) ?? '',
       ));
 
   Map<String, Object> toMap() => {
@@ -26,5 +28,6 @@ class AppSettingsModel {
         kEmbed: entity.embedMetadata,
         kYtDlp: entity.ytDlpPath,
         kFfmpeg: entity.ffmpegPath,
+        kCookies: entity.cookiesFromBrowser,
       };
 }

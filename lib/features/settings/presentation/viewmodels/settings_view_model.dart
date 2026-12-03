@@ -61,6 +61,9 @@ class SettingsViewModel extends BaseViewModel {
 
   Future<void> setEmbedMetadata(bool value) => _save(_settings.copyWith(embedMetadata: value));
 
+  Future<void> setCookiesBrowser(String browser) =>
+      _save(_settings.copyWith(cookiesFromBrowser: browser));
+
   Future<void> setDefaultBitrate(int kbps) => _save(_settings.copyWith(defaultBitrateKbps: kbps));
 
   Future<bool> saveToolPaths({required String ytDlp, required String ffmpeg}) async {

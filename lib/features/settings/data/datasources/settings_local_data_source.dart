@@ -30,6 +30,7 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
       AppSettingsModel.kEmbed,
       AppSettingsModel.kYtDlp,
       AppSettingsModel.kFfmpeg,
+      AppSettingsModel.kCookies,
     ];
     return AppSettingsModel.fromMap(
       {for (final k in keys) k: _prefs.get(k)},

@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/platform/file_launcher.dart';
+import '../../../../core/process/yt_dlp_client.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/export_request.dart';
 import '../../domain/entities/prepared_audio.dart';
@@ -54,7 +55,8 @@ class TrimRepositoryImpl implements TrimRepository {
     } on ProcessCancelledException {
       return const Error(CancelledFailure());
     } on ProcessException catch (e) {
-      return Error(ProcessFailure(e.message));
+      return Error(ProcessFailure(
+          YtDlpClient.isBotCheck(e.message) ? YtDlpClient.botCheckHint : e.message));
     } catch (e) {
       return Error(UnexpectedFailure(e.toString()));
     }

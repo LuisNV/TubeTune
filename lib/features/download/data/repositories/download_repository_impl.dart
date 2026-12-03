@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/platform/file_launcher.dart';
+import '../../../../core/process/yt_dlp_client.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/download_request.dart';
 import '../../domain/entities/download_task.dart';
@@ -145,6 +146,7 @@ class DownloadRepositoryImpl implements DownloadRepository {
   void _emit() => _queueController.add(tasks);
 
   static String _friendly(String raw) {
+    if (YtDlpClient.isBotCheck(raw)) return YtDlpClient.botCheckHint;
     final l = raw.toLowerCase();
     if (l.contains('private video') || l.contains('sign in') || l.contains('blocked')) {
       return 'video riêng tư hoặc bị chặn';

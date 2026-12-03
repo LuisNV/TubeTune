@@ -6,6 +6,10 @@ abstract interface class ToolPaths {
 
   /// Đường dẫn ffmpeg, mặc định `ffmpeg` (tìm trong PATH).
   String get ffmpeg;
+
+  /// Trình duyệt để yt-dlp lấy cookies đăng nhập YouTube
+  /// (`chrome`, `safari`, `firefox`…); rỗng = không dùng.
+  String get cookiesFromBrowser;
 }
 
 class DefaultToolPaths implements ToolPaths {
@@ -14,4 +18,6 @@ class DefaultToolPaths implements ToolPaths {
   String get ytDlp => 'yt-dlp';
   @override
   String get ffmpeg => 'ffmpeg';
+  @override
+  String get cookiesFromBrowser => '';
 }

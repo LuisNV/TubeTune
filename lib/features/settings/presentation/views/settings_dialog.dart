@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/folder_field.dart';
 import '../../../../core/widgets/labeled_checkbox.dart';
 import '../../../../core/widgets/section_label.dart';
+import '../../domain/entities/app_settings.dart';
 import '../viewmodels/settings_view_model.dart';
 
 /// Hộp thoại Cài đặt: thư mục lưu, bitrate mặc định, đường dẫn công cụ.
@@ -87,6 +88,24 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 label: 'Gắn ảnh bìa và thông tin bài vào file',
                 onChanged: vm.setEmbedMetadata,
               ),
+              const Divider(height: 32),
+              const SectionLabel('Dùng đăng nhập YouTube từ trình duyệt'),
+              const SizedBox(height: 4),
+              const Text(
+                'Khi YouTube báo "Sign in to confirm you\'re not a bot", chọn trình duyệt bạn đã đăng nhập '
+                'YouTube. yt-dlp sẽ đọc cookies của trình duyệt đó (chỉ trên máy bạn). '
+                'Safari trên macOS cần cấp quyền Full Disk Access cho app.',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final e in AppSettings.supportedBrowsers.entries)
+                  ChoiceChip(
+                    label: Text(e.value),
+                    selected: s.cookiesFromBrowser == e.key,
+                    onSelected: (_) => vm.setCookiesBrowser(e.key),
+                  ),
+              ]),
               const Divider(height: 32),
               const SectionLabel('Công cụ'),
               const SizedBox(height: 4),

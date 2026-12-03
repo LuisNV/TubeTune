@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tubetune/core/process/yt_dlp_client.dart';
 import 'package:tubetune/core/utils/file_name.dart';
 import 'package:tubetune/core/utils/time_format.dart';
 import 'package:tubetune/features/trim/domain/entities/trim_selection.dart';
@@ -37,5 +38,14 @@ void main() {
     expect(FetchVideoInfo.isYoutubeUrl('youtu.be/abc'), isTrue);
     expect(FetchVideoInfo.isYoutubeUrl('https://music.youtube.com/playlist?list=x'), isTrue);
     expect(FetchVideoInfo.isYoutubeUrl('https://vimeo.com/1'), isFalse);
+  });
+
+  test('nhận diện lỗi xác nhận bot của YouTube', () {
+    expect(
+      YtDlpClient.isBotCheck(
+          "[youtube] bq6CqXpfwuM: Sign in to confirm you’re not a bot. This helps protect our community."),
+      isTrue,
+    );
+    expect(YtDlpClient.isBotCheck('Private video'), isFalse);
   });
 }

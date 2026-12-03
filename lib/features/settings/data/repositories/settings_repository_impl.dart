@@ -36,6 +36,9 @@ class SettingsRepositoryImpl implements SettingsRepository, ToolPaths {
   String get ffmpeg => _current.ffmpegPath;
 
   @override
+  String get cookiesFromBrowser => _current.cookiesFromBrowser;
+
+  @override
   Future<Result<AppSettings>> load() async {
     try {
       _current = (await _local.read()).entity;
