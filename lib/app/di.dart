@@ -27,12 +27,14 @@ import '../features/history/presentation/viewmodels/history_view_model.dart';
 // home
 import '../features/home/presentation/viewmodels/home_view_model.dart';
 // settings
+import '../features/settings/data/datasources/browser_detection_data_source.dart';
 import '../features/settings/data/datasources/directory_picker_data_source.dart';
 import '../features/settings/data/datasources/settings_local_data_source.dart';
 import '../features/settings/data/datasources/tool_check_data_source.dart';
 import '../features/settings/data/repositories/settings_repository_impl.dart';
 import '../features/settings/domain/repositories/settings_repository.dart';
 import '../features/settings/domain/usecases/check_tools.dart';
+import '../features/settings/domain/usecases/detect_browsers.dart';
 import '../features/settings/domain/usecases/get_settings.dart';
 import '../features/settings/domain/usecases/pick_save_directory.dart';
 import '../features/settings/domain/usecases/update_settings.dart';
@@ -86,7 +88,8 @@ void _settings() {
     ..registerLazySingleton<SettingsLocalDataSource>(() => SettingsLocalDataSourceImpl(sl()))
     ..registerLazySingleton<DirectoryPickerDataSource>(() => const DirectoryPickerDataSourceImpl())
     ..registerLazySingleton<ToolCheckDataSource>(() => ToolCheckDataSourceImpl(sl()))
-    ..registerLazySingleton(() => SettingsRepositoryImpl(sl(), sl(), sl()))
+    ..registerLazySingleton<BrowserDetectionDataSource>(() => const BrowserDetectionDataSourceImpl())
+    ..registerLazySingleton(() => SettingsRepositoryImpl(sl(), sl(), sl(), sl()))
     ..registerLazySingleton<SettingsRepository>(() => sl<SettingsRepositoryImpl>())
     // Settings cung cấp đường dẫn công cụ cho core.
     ..registerLazySingleton<ToolPaths>(() => sl<SettingsRepositoryImpl>())
@@ -95,12 +98,14 @@ void _settings() {
     ..registerLazySingleton(() => UpdateSettings(sl()))
     ..registerLazySingleton(() => PickSaveDirectory(sl()))
     ..registerLazySingleton(() => CheckTools(sl()))
+    ..registerLazySingleton(() => DetectBrowsers(sl()))
     ..registerLazySingleton(() => SettingsViewModel(
           getSettings: sl(),
           watchSettings: sl(),
           updateSettings: sl(),
           pickSaveDirectory: sl(),
           checkTools: sl(),
+          detectBrowsers: sl(),
           initial: sl<SettingsRepository>().current,
         ));
 }

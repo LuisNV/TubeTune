@@ -56,7 +56,7 @@ class TrimRepositoryImpl implements TrimRepository {
       return const Error(CancelledFailure());
     } on ProcessException catch (e) {
       return Error(ProcessFailure(
-          YtDlpClient.isBotCheck(e.message) ? YtDlpClient.botCheckHint : e.message));
+          YtDlpClient.friendlyError(e.message)));
     } catch (e) {
       return Error(UnexpectedFailure(e.toString()));
     }

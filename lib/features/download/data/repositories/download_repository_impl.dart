@@ -146,7 +146,8 @@ class DownloadRepositoryImpl implements DownloadRepository {
   void _emit() => _queueController.add(tasks);
 
   static String _friendly(String raw) {
-    if (YtDlpClient.isBotCheck(raw)) return YtDlpClient.botCheckHint;
+    final known = YtDlpClient.friendlyError(raw);
+    if (known != raw) return known;
     final l = raw.toLowerCase();
     if (l.contains('private video') || l.contains('sign in') || l.contains('blocked')) {
       return 'video riêng tư hoặc bị chặn';

@@ -6,7 +6,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/folder_field.dart';
 import '../../../../core/widgets/labeled_checkbox.dart';
 import '../../../../core/widgets/section_label.dart';
-import '../../domain/entities/app_settings.dart';
 import '../viewmodels/settings_view_model.dart';
 
 /// Hộp thoại Cài đặt: thư mục lưu, bitrate mặc định, đường dẫn công cụ.
@@ -35,7 +34,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
     final vm = context.read<SettingsViewModel>();
     _ytDlp = TextEditingController(text: vm.settings.ytDlpPath);
     _ffmpeg = TextEditingController(text: vm.settings.ffmpegPath);
-    WidgetsBinding.instance.addPostFrameCallback((_) => vm.checkTools());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      vm.detectBrowsers();
+      vm.checkTools();
+    });
   }
 
   @override
@@ -99,9 +101,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final e in AppSettings.supportedBrowsers.entries)
+                for (final e in vm.browserOptions)
                   ChoiceChip(
-                    label: Text(e.value),
+                    label: Text(vm.isBrowserInstalled(e.key) ? e.value : '${e.value} (không thấy trên máy)'),
                     selected: s.cookiesFromBrowser == e.key,
                     onSelected: (_) => vm.setCookiesBrowser(e.key),
                   ),

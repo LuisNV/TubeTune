@@ -33,6 +33,26 @@ class YtDlpClient {
     return m.contains('confirm you') && m.contains('not a bot') || m.contains('sign in to confirm');
   }
 
+  /// Lỗi yt-dlp không đọc được cookies của trình duyệt đã chọn.
+  static bool isCookieError(String message) {
+    final m = message.toLowerCase();
+    return m.contains('cookies database') ||
+        m.contains('could not copy') && m.contains('cookie') ||
+        m.contains('failed to decrypt') ||
+        m.contains('operation not permitted') && m.contains('cookie');
+  }
+
+  static const cookieHint =
+      'Không đọc được đăng nhập YouTube từ trình duyệt đã chọn (trình duyệt chưa cài, chưa mở lần nào '
+      'hoặc chưa được cấp quyền). Vào Cài đặt chọn trình duyệt bạn đang đăng nhập YouTube.';
+
+  /// Đổi lỗi yt-dlp thường gặp sang thông báo dễ hiểu.
+  static String friendlyError(String message) {
+    if (isBotCheck(message)) return botCheckHint;
+    if (isCookieError(message)) return cookieHint;
+    return message;
+  }
+
   static const botCheckHint =
       'YouTube yêu cầu xác nhận không phải bot. Vào Cài đặt → "Dùng đăng nhập YouTube từ trình duyệt", '
       'chọn trình duyệt bạn đã đăng nhập YouTube rồi thử lại.';

@@ -12,4 +12,7 @@ abstract interface class SettingsRepository {
   Future<Result<String?>> pickDirectory({String? initial});
 
   Future<List<ToolStatus>> checkTools();
+
+  /// Các trình duyệt có dữ liệu trên máy (khoá trong [AppSettings.supportedBrowsers]).
+  Set<String> installedBrowsers();
 }

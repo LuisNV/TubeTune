@@ -48,4 +48,10 @@ void main() {
     );
     expect(YtDlpClient.isBotCheck('Private video'), isFalse);
   });
+
+  test('nhận diện lỗi không đọc được cookies', () {
+    const msg = 'could not find chrome cookies database in "/Users/x/Library/Application Support/Google/Chrome"';
+    expect(YtDlpClient.isCookieError(msg), isTrue);
+    expect(YtDlpClient.friendlyError(msg), YtDlpClient.cookieHint);
+  });
 }

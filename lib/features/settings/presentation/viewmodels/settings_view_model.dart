@@ -5,6 +5,7 @@ import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/app_settings.dart';
 import '../../domain/entities/tool_status.dart';
 import '../../domain/usecases/check_tools.dart';
+import '../../domain/usecases/detect_browsers.dart';
 import '../../domain/usecases/get_settings.dart';
 import '../../domain/usecases/pick_save_directory.dart';
 import '../../domain/usecases/update_settings.dart';
@@ -17,11 +18,13 @@ class SettingsViewModel extends BaseViewModel {
     required UpdateSettings updateSettings,
     required PickSaveDirectory pickSaveDirectory,
     required CheckTools checkTools,
+    required DetectBrowsers detectBrowsers,
     required AppSettings initial,
   })  : _getSettings = getSettings,
         _updateSettings = updateSettings,
         _pickSaveDirectory = pickSaveDirectory,
         _checkTools = checkTools,
+        _detectBrowsers = detectBrowsers,
         _settings = initial {
     _sub = watchSettings(const NoParams()).listen((s) {
       _settings = s;
@@ -33,6 +36,7 @@ class SettingsViewModel extends BaseViewModel {
   final UpdateSettings _updateSettings;
   final PickSaveDirectory _pickSaveDirectory;
   final CheckTools _checkTools;
+  final DetectBrowsers _detectBrowsers;
   late final StreamSubscription<AppSettings> _sub;
 
   AppSettings _settings;
@@ -60,6 +64,21 @@ class SettingsViewModel extends BaseViewModel {
   }
 
   Future<void> setEmbedMetadata(bool value) => _save(_settings.copyWith(embedMetadata: value));
+
+  Set<String> _installedBrowsers = const {};
+
+  /// Trình duyệt hiển thị để chọn: có trên máy, cộng "Không dùng" và lựa chọn hiện tại.
+  List<MapEntry<String, String>> get browserOptions => AppSettings.supportedBrowsers.entries
+      .where((e) =>
+          e.key.isEmpty || _installedBrowsers.contains(e.key) || e.key == _settings.cookiesFromBrowser)
+      .toList();
+
+  bool isBrowserInstalled(String key) => key.isEmpty || _installedBrowsers.contains(key);
+
+  void detectBrowsers() {
+    _installedBrowsers = _detectBrowsers();
+    notify();
+  }
 
   Future<void> setCookiesBrowser(String browser) =>
       _save(_settings.copyWith(cookiesFromBrowser: browser));
