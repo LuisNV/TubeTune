@@ -7,6 +7,7 @@ import '../../domain/entities/tool_status.dart';
 import '../../domain/usecases/check_tools.dart';
 import '../../domain/usecases/detect_browsers.dart';
 import '../../domain/usecases/get_app_version.dart';
+import '../../domain/usecases/pick_executable.dart';
 import '../../domain/usecases/get_settings.dart';
 import '../../domain/usecases/pick_save_directory.dart';
 import '../../domain/usecases/update_settings.dart';
@@ -21,6 +22,7 @@ class SettingsViewModel extends BaseViewModel {
     required CheckTools checkTools,
     required DetectBrowsers detectBrowsers,
     required GetAppVersion getAppVersion,
+    required PickExecutable pickExecutable,
     required AppSettings initial,
   })  : _getSettings = getSettings,
         _updateSettings = updateSettings,
@@ -28,6 +30,7 @@ class SettingsViewModel extends BaseViewModel {
         _checkTools = checkTools,
         _detectBrowsers = detectBrowsers,
         _getAppVersion = getAppVersion,
+        _pickExecutable = pickExecutable,
         _settings = initial {
     _sub = watchSettings(const NoParams()).listen((s) {
       _settings = s;
@@ -41,6 +44,25 @@ class SettingsViewModel extends BaseViewModel {
   final CheckTools _checkTools;
   final DetectBrowsers _detectBrowsers;
   final GetAppVersion _getAppVersion;
+  final PickExecutable _pickExecutable;
+
+  /// Trạng thái kiểm tra của một công cụ theo tên (`yt-dlp`, `ffmpeg`).
+  ToolStatus? toolStatus(String name) {
+    for (final t in _tools) {
+      if (t.name == name) return t;
+    }
+    return null;
+  }
+
+  /// Chọn file chạy; trả về đường dẫn hoặc `null` nếu huỷ.
+  Future<String?> pickExecutable() async {
+    final r = await _pickExecutable(const NoParams());
+    if (r.failureOrNull != null) {
+      _error = r.failureOrNull!.message;
+      notify();
+    }
+    return r.valueOrNull;
+  }
 
   String _version = '';
   String get version => _version;

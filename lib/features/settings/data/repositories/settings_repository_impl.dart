@@ -79,6 +79,17 @@ class SettingsRepositoryImpl implements SettingsRepository, ToolPaths {
   }
 
   @override
+  Future<Result<String?>> pickExecutable() async {
+    try {
+      const candidates = ['/opt/homebrew/bin', '/usr/local/bin'];
+      final start = candidates.firstWhere((d) => Directory(d).existsSync(), orElse: () => '');
+      return Success(await _picker.pickFile(initialDirectory: start.isEmpty ? null : start));
+    } catch (e) {
+      return Error(UnexpectedFailure('Không mở được hộp thoại chọn file: $e'));
+    }
+  }
+
+  @override
   Future<List<ToolStatus>> checkTools() => Future.wait([
         _toolCheck.check('yt-dlp', _current.ytDlpPath, ['--version']),
         _toolCheck.check('ffmpeg', _current.ffmpegPath, ['-version']),

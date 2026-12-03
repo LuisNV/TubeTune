@@ -6,7 +6,9 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/folder_field.dart';
 import '../../../../core/widgets/labeled_checkbox.dart';
 import '../../../../core/widgets/section_label.dart';
+import '../../../../core/widgets/select_chip.dart';
 import '../viewmodels/settings_view_model.dart';
+import '../widgets/tool_path_field.dart';
 
 /// Hộp thoại Cài đặt: thư mục lưu, bitrate mặc định, đường dẫn công cụ.
 class SettingsDialog extends StatefulWidget {
@@ -32,13 +34,20 @@ class _SettingsDialogState extends State<SettingsDialog> {
   void initState() {
     super.initState();
     final vm = context.read<SettingsViewModel>();
-    _ytDlp = TextEditingController(text: vm.settings.ytDlpPath);
-    _ffmpeg = TextEditingController(text: vm.settings.ffmpegPath);
+    // Giá trị mặc định hiển thị dạng gợi ý mờ thay vì chữ trong ô.
+    String shown(String v, String def) => v == def ? '' : v;
+    _ytDlp = TextEditingController(text: shown(vm.settings.ytDlpPath, 'yt-dlp'));
+    _ffmpeg = TextEditingController(text: shown(vm.settings.ffmpegPath, 'ffmpeg'));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       vm.detectBrowsers();
       vm.loadVersion();
       vm.checkTools();
     });
+  }
+
+  Future<void> _browse(TextEditingController controller) async {
+    final path = await context.read<SettingsViewModel>().pickExecutable();
+    if (path != null) controller.text = path;
   }
 
   @override
@@ -53,7 +62,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
     final vm = context.watch<SettingsViewModel>();
     final s = vm.settings;
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(
@@ -79,10 +89,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final k in const [128, 192, 256, 320])
-                  ChoiceChip(
-                    label: Text('$k kbps'),
+                  SelectChip(
+                    label: '$k kbps',
                     selected: s.defaultBitrateKbps == k,
-                    onSelected: (_) => vm.setDefaultBitrate(k),
+                    onTap: () => vm.setDefaultBitrate(k),
                   ),
               ]),
               const SizedBox(height: 8),
@@ -103,45 +113,46 @@ class _SettingsDialogState extends State<SettingsDialog> {
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final e in vm.browserOptions)
-                  ChoiceChip(
-                    label: Text(vm.isBrowserInstalled(e.key) ? e.value : '${e.value} (không thấy trên máy)'),
+                  SelectChip(
+                    label: vm.isBrowserInstalled(e.key) ? e.value : '${e.value} (không thấy trên máy)',
                     selected: s.cookiesFromBrowser == e.key,
-                    onSelected: (_) => vm.setCookiesBrowser(e.key),
+                    muted: !vm.isBrowserInstalled(e.key),
+                    onTap: () => vm.setCookiesBrowser(e.key),
                   ),
               ]),
               const Divider(height: 32),
               const SectionLabel('Công cụ'),
               const SizedBox(height: 4),
               const Text(
-                'TubeTune dùng yt-dlp và ffmpeg. Để trống để dùng bản trong PATH.',
+                'TubeTune dùng yt-dlp và ffmpeg. Để trống để app tự tìm, hoặc bấm "Chọn…" để chỉ đường dẫn.',
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
-              TextField(controller: _ytDlp, decoration: const InputDecoration(labelText: 'Đường dẫn yt-dlp')),
-              const SizedBox(height: 10),
-              TextField(controller: _ffmpeg, decoration: const InputDecoration(labelText: 'Đường dẫn ffmpeg')),
-              const SizedBox(height: 12),
-              if (vm.checking) const LinearProgressIndicator(),
-              for (final t in vm.tools)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Row(children: [
-                    Icon(
-                      t.available ? Icons.check_circle_outline : Icons.error_outline,
-                      size: 18,
-                      color: t.available ? AppColors.success : AppColors.accentDark,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        t.available ? '${t.name}: ${t.version}' : '${t.name}: không tìm thấy',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ),
-                  ]),
+              ToolPathField(
+                label: 'yt-dlp',
+                controller: _ytDlp,
+                hint: 'yt-dlp (tự tìm trong máy)',
+                status: vm.toolStatus('yt-dlp'),
+                checking: vm.checking,
+                onBrowse: () => _browse(_ytDlp),
+              ),
+              const SizedBox(height: 14),
+              ToolPathField(
+                label: 'ffmpeg',
+                controller: _ffmpeg,
+                hint: 'ffmpeg (tự tìm trong máy)',
+                status: vm.toolStatus('ffmpeg'),
+                checking: vm.checking,
+                onBrowse: () => _browse(_ffmpeg),
+              ),
+              if (vm.checking) ...[
+                const SizedBox(height: 12),
+                const LinearProgressIndicator(
+                  minHeight: 3,
+                  backgroundColor: AppColors.track,
+                  color: AppColors.accent,
                 ),
+              ],
               if (vm.error != null) ...[
                 const SizedBox(height: 8),
                 Text(vm.error!, style: const TextStyle(color: AppColors.danger, fontSize: 13)),

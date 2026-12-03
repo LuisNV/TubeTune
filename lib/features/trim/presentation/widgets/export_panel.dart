@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/folder_field.dart';
+import '../../../../core/widgets/select_chip.dart';
 import '../../domain/entities/export_format.dart';
 import '../viewmodels/trim_view_model.dart';
 
@@ -56,7 +57,7 @@ class _ExportPanelState extends State<ExportPanel> {
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final f in ExportFormat.values)
-              _FormatChip(
+              SelectChip(
                 label: vm.labelFor(f),
                 selected: vm.format == f,
                 onTap: () => vm.setFormat(f),
@@ -136,41 +137,4 @@ class _ExportPanelState extends State<ExportPanel> {
           ),
         ]),
       );
-}
-
-class _FormatChip extends StatelessWidget {
-  const _FormatChip({required this.label, required this.selected, required this.onTap});
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: selected ? AppColors.accent : AppColors.border,
-          width: selected ? 2 : 1,
-        ),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-              color: selected ? AppColors.textPrimary : AppColors.textBody,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

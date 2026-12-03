@@ -28,12 +28,22 @@ abstract final class AppTheme {
     return base.copyWith(
       textTheme: text,
       dividerColor: AppColors.border,
+      dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 12,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         isDense: true,
         filled: true,
         fillColor: Colors.white,
-        hintStyle: const TextStyle(color: AppColors.textHint),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        hoverColor: AppColors.surfaceMuted,
+        hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 14),
+        prefixIconColor: AppColors.textHint,
+        suffixStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.borderStrong),

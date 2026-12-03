@@ -37,6 +37,7 @@ import '../features/settings/domain/repositories/settings_repository.dart';
 import '../features/settings/domain/usecases/check_tools.dart';
 import '../features/settings/domain/usecases/detect_browsers.dart';
 import '../features/settings/domain/usecases/get_app_version.dart';
+import '../features/settings/domain/usecases/pick_executable.dart';
 import '../features/settings/domain/usecases/get_settings.dart';
 import '../features/settings/domain/usecases/pick_save_directory.dart';
 import '../features/settings/domain/usecases/update_settings.dart';
@@ -103,6 +104,7 @@ void _settings() {
     ..registerLazySingleton(() => CheckTools(sl()))
     ..registerLazySingleton(() => DetectBrowsers(sl()))
     ..registerLazySingleton(() => GetAppVersion(sl()))
+    ..registerLazySingleton(() => PickExecutable(sl()))
     ..registerLazySingleton(() => SettingsViewModel(
           getSettings: sl(),
           watchSettings: sl(),
@@ -111,6 +113,7 @@ void _settings() {
           checkTools: sl(),
           detectBrowsers: sl(),
           getAppVersion: sl(),
+          pickExecutable: sl(),
           initial: sl<SettingsRepository>().current,
         ));
 }
