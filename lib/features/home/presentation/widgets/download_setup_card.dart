@@ -12,7 +12,7 @@ import '../../../download/domain/entities/audio_quality.dart';
 import '../../../download/presentation/cubit/download_options_cubit.dart';
 import '../../../download/presentation/widgets/quality_selector.dart';
 import '../../../settings/presentation/cubit/settings_cubit.dart';
-import '../../../video_info/presentation/cubit/video_info_cubit.dart';
+import '../../../video_info/presentation/bloc/video_info_bloc.dart';
 import '../../../video_info/presentation/widgets/video_thumbnail.dart';
 
 /// Thẻ lớn bên trái: Xem trước + Chất lượng + Lưu vào.
@@ -37,7 +37,7 @@ class _DownloadSetupCardState extends State<DownloadSetupCard> {
 
   @override
   Widget build(BuildContext context) {
-    final video = context.watch<VideoInfoCubit>().state;
+    final video = context.watch<VideoInfoBloc>().state;
     final optionsCubit = context.read<DownloadOptionsCubit>();
     final options = context.watch<DownloadOptionsCubit>().state;
     final settingsCubit = context.read<SettingsCubit>();

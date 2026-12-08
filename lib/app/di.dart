@@ -25,7 +25,7 @@ import '../features/history/domain/repositories/history_repository.dart';
 import '../features/history/domain/usecases/history_usecases.dart';
 import '../features/history/presentation/cubit/history_cubit.dart';
 // home
-import '../features/home/presentation/cubit/home_cubit.dart';
+import '../features/home/presentation/bloc/home_bloc.dart';
 // settings
 import '../features/settings/data/datasources/app_info_data_source.dart';
 import '../features/settings/data/datasources/browser_detection_data_source.dart';
@@ -60,13 +60,13 @@ import '../features/trim/domain/usecases/load_waveform.dart';
 import '../features/trim/domain/usecases/open_exported_file.dart';
 import '../features/trim/domain/usecases/prepare_trim_audio.dart';
 import '../features/trim/domain/usecases/preview_playback.dart';
-import '../features/trim/presentation/cubit/trim_cubit.dart';
+import '../features/trim/presentation/bloc/trim_bloc.dart';
 // video_info
 import '../features/video_info/data/datasources/video_info_remote_data_source.dart';
 import '../features/video_info/data/repositories/video_info_repository_impl.dart';
 import '../features/video_info/domain/repositories/video_info_repository.dart';
 import '../features/video_info/domain/usecases/fetch_video_info.dart';
-import '../features/video_info/presentation/cubit/video_info_cubit.dart';
+import '../features/video_info/presentation/bloc/video_info_bloc.dart';
 
 final sl = GetIt.instance;
 
@@ -141,7 +141,7 @@ void _videoInfo() {
     ..registerLazySingleton<VideoInfoRemoteDataSource>(() => VideoInfoRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<VideoInfoRepository>(() => VideoInfoRepositoryImpl(sl()))
     ..registerLazySingleton(() => FetchVideoInfo(sl()))
-    ..registerFactory(() => VideoInfoCubit(sl()));
+    ..registerFactory(() => VideoInfoBloc(sl()));
 }
 
 void _download() {
@@ -178,8 +178,8 @@ void _trim() {
     ..registerLazySingleton(() => ExportClip(sl()))
     ..registerLazySingleton(() => OpenExportedFile(sl()))
     ..registerFactory(() => PreviewPlayback(sl()))
-    ..registerFactoryParam<TrimCubit, TrimSource, void>(
-      (source, _) => TrimCubit(
+    ..registerFactoryParam<TrimBloc, TrimSource, void>(
+      (source, _) => TrimBloc(
         source: source,
         prepare: sl(),
         loadWaveform: sl(),
@@ -217,8 +217,8 @@ void _history() {
 }
 
 void _home() {
-  sl.registerFactoryParam<HomeCubit, VideoInfoCubit, DownloadOptionsCubit>(
-    (video, options) => HomeCubit(
+  sl.registerFactoryParam<HomeBloc, VideoInfoBloc, DownloadOptionsCubit>(
+    (video, options) => HomeBloc(
       video: video,
       options: options,
       enqueue: sl(),

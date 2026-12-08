@@ -8,7 +8,7 @@ import '../../../../core/widgets/labeled_checkbox.dart';
 import '../../../../core/widgets/message_listener.dart';
 import '../../../../core/widgets/page_scaffold.dart';
 import '../../domain/entities/export_request.dart';
-import '../cubit/trim_cubit.dart';
+import '../bloc/trim_bloc.dart';
 import '../widgets/export_panel.dart';
 import '../widgets/time_stepper.dart';
 import '../widgets/waveform_selector.dart';
@@ -25,29 +25,31 @@ class _TrimPageState extends State<TrimPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<TrimCubit>().init());
+    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<TrimBloc>().add(const TrimStarted()));
   }
 
-  void _addToQueue() {
-    final outcome = context.read<TrimCubit>().buildOutcome();
-    if (outcome != null) Navigator.of(context).pop<TrimOutcome>(outcome);
-  }
+  void _addToQueue() => context.read<TrimBloc>().add(const TrimQueueRequested());
 
   @override
   Widget build(BuildContext context) {
-    final source = context.read<TrimCubit>().state.source;
+    final source = context.read<TrimBloc>().state.source;
 
-    return MessageListener<TrimCubit, TrimState>(
-      select: (s) => s.message,
-      child: PageScaffold(
-        children: [
-          _Header(title: source.title, channel: source.channel),
-          TwoPane(
-            breakpoint: 980,
-            main: const _EditorCard(),
-            side: ExportPanel(onAddToQueue: _addToQueue),
-          ),
-        ],
+    // Bloc báo kết quả "Thêm vào hàng đợi" qua state.outcome: đóng màn hình, trả kết quả về.
+    return BlocListener<TrimBloc, TrimState>(
+      listenWhen: (a, b) => b.outcome != null && !identical(a.outcome, b.outcome),
+      listener: (context, s) => Navigator.of(context).pop<TrimOutcome>(s.outcome),
+      child: MessageListener<TrimBloc, TrimState>(
+        select: (s) => s.message,
+        child: PageScaffold(
+          children: [
+            _Header(title: source.title, channel: source.channel),
+            TwoPane(
+              breakpoint: 980,
+              main: const _EditorCard(),
+              side: ExportPanel(onAddToQueue: _addToQueue),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -101,8 +103,8 @@ class _EditorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<TrimCubit>();
-    final st = context.watch<TrimCubit>().state;
+    final bloc = context.read<TrimBloc>();
+    final st = context.watch<TrimBloc>().state;
     const tabular = [FontFeature.tabularFigures()];
 
     return AppCard(
@@ -116,7 +118,7 @@ class _EditorCard extends StatelessWidget {
                 child: SizedBox.square(
                   dimension: 52,
                   child: IconButton.filled(
-                    onPressed: st.isReady ? cubit.togglePlay : null,
+                    onPressed: st.isReady ? () => bloc.add(const TrimPlayToggled()) : null,
                     style: IconButton.styleFrom(backgroundColor: AppColors.accent),
                     icon: Icon(
                       st.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
@@ -148,14 +150,14 @@ class _EditorCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          _status(st, cubit),
+          _status(st, bloc),
           WaveformSelector(
             waveform: st.waveform,
             selection: st.selection,
             playhead: st.playheadFraction,
-            onStartChanged: cubit.setStartFraction,
-            onEndChanged: cubit.setEndFraction,
-            onMoved: cubit.moveToFraction,
+            onStartChanged: (f) => bloc.add(TrimStartDragged(f)),
+            onEndChanged: (f) => bloc.add(TrimEndDragged(f)),
+            onMoved: (f) => bloc.add(TrimWindowMoved(f)),
             fixedWindow: st.isFixedWindow,
           ),
           const SizedBox(height: 8),
@@ -193,18 +195,26 @@ class _EditorCard extends StatelessWidget {
                 TimeStepper(
                   label: 'Bắt đầu',
                   value: st.startLabel,
-                  onMinus: () => cubit.nudgeStart(-1),
-                  onPlus: () => cubit.nudgeStart(1),
-                  onSubmitted: cubit.setStartText,
+                  onMinus: () => bloc.add(const TrimStartNudged(-1)),
+                  onPlus: () => bloc.add(const TrimStartNudged(1)),
+                  onSubmitted: (text) {
+                    final error = st.checkStartText(text);
+                    if (error == null) bloc.add(TrimStartTyped(text));
+                    return error;
+                  },
                   minusTooltip: 'Lùi điểm bắt đầu 1 giây',
                   plusTooltip: 'Tiến điểm bắt đầu 1 giây',
                 ),
                 TimeStepper(
                   label: 'Kết thúc',
                   value: st.endLabel,
-                  onMinus: () => cubit.nudgeEnd(-1),
-                  onPlus: () => cubit.nudgeEnd(1),
-                  onSubmitted: cubit.setEndText,
+                  onMinus: () => bloc.add(const TrimEndNudged(-1)),
+                  onPlus: () => bloc.add(const TrimEndNudged(1)),
+                  onSubmitted: (text) {
+                    final error = st.checkEndText(text);
+                    if (error == null) bloc.add(TrimEndTyped(text));
+                    return error;
+                  },
                   minusTooltip: 'Lùi điểm kết thúc 1 giây',
                   plusTooltip: 'Tiến điểm kết thúc 1 giây',
                 ),
@@ -254,15 +264,15 @@ class _EditorCard extends StatelessWidget {
               LabeledCheckbox(
                 value: st.selection.fadeIn,
                 label: 'Fade in 2 giây',
-                onChanged: cubit.setFadeIn,
+                onChanged: (v) => bloc.add(TrimFadeInChanged(v)),
               ),
               LabeledCheckbox(
                 value: st.selection.fadeOut,
                 label: 'Fade out 2 giây',
-                onChanged: cubit.setFadeOut,
+                onChanged: (v) => bloc.add(TrimFadeOutChanged(v)),
               ),
               TextButton(
-                onPressed: cubit.reset,
+                onPressed: () => bloc.add(const TrimSelectionReset()),
                 style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
                 child: const Text('Chọn lại toàn bộ', style: TextStyle(fontSize: 14)),
               ),
@@ -273,7 +283,7 @@ class _EditorCard extends StatelessWidget {
     );
   }
 
-  Widget _status(TrimState st, TrimCubit cubit) {
+  Widget _status(TrimState st, TrimBloc bloc) {
     switch (st.phase) {
       case TrimPhase.preparing:
         return Padding(
@@ -314,7 +324,7 @@ class _EditorCard extends StatelessWidget {
                   style: const TextStyle(fontSize: 13, color: AppColors.danger),
                 ),
               ),
-              TextButton(onPressed: cubit.init, child: const Text('Thử lại')),
+              TextButton(onPressed: () => bloc.add(const TrimStarted()), child: const Text('Thử lại')),
             ],
           ),
         );

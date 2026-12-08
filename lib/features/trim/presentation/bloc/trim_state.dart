@@ -1,4 +1,4 @@
-part of 'trim_cubit.dart';
+part of 'trim_bloc.dart';
 
 enum TrimPhase { preparing, ready, error }
 
@@ -21,6 +21,7 @@ class TrimState {
     this.exportProgress = 0,
     this.lastExportPath,
     this.message,
+    this.outcome,
   });
 
   final TrimSource source;
@@ -44,6 +45,9 @@ class TrimState {
   final double exportProgress;
   final String? lastExportPath;
   final UiMessage? message;
+
+  /// Kết quả "Thêm vào hàng đợi" (hiệu ứng một lần): màn hình nghe được thì đóng lại.
+  final TrimOutcome? outcome;
 
   static const videoHeights = <int?>[480, 720, 1080, null];
   static String videoHeightLabel(int? h) => h == null ? 'Tốt nhất' : '${h}p';
@@ -95,6 +99,44 @@ class TrimState {
     videoHeight: videoHeight,
   );
 
+  // ---- gõ thời gian ----------------------------------------------------
+
+  /// Lỗi của chữ gõ ở ô Bắt đầu, `null` nếu hợp lệ.
+  String? checkStartText(String text) {
+    final v = parseTimecode(text);
+    if (v == null) return 'Thời gian không hợp lệ (vd. 1:05)';
+    if (v >= selection.total) return 'Vượt quá độ dài video (${formatSeconds(selection.total)})';
+    return null;
+  }
+
+  /// Lỗi của chữ gõ ở ô Kết thúc, `null` nếu hợp lệ.
+  String? checkEndText(String text) {
+    final v = parseTimecode(text);
+    if (v == null) return 'Thời gian không hợp lệ (vd. 2:30)';
+    if (v > selection.total) return 'Vượt quá độ dài video (${formatSeconds(selection.total)})';
+    if (v <= selection.start && !isFixedWindow) {
+      return 'Điểm kết thúc phải sau điểm bắt đầu (${formatSeconds(selection.start)})';
+    }
+    return null;
+  }
+
+  /// Khoảng chọn sau khi gõ điểm bắt đầu; `null` nếu chữ không hợp lệ.
+  TrimSelection? selectionForStartText(String text) {
+    if (checkStartText(text) != null) return null;
+    final v = parseTimecode(text)!;
+    // Nhạc chuông hoặc khi điểm đầu vượt điểm cuối: dời cả khung.
+    return isFixedWindow || v >= selection.end ? selection.moveTo(v) : selection.withStart(v);
+  }
+
+  /// Khoảng chọn sau khi gõ điểm kết thúc; `null` nếu chữ không hợp lệ.
+  TrimSelection? selectionForEndText(String text) {
+    if (checkEndText(text) != null) return null;
+    final v = parseTimecode(text)!;
+    // Nhạc chuông: kết thúc trước điểm đầu thì dời cả khung về trước.
+    if (v <= selection.start) return selection.moveTo(v - selection.length);
+    return selection.withEnd(v);
+  }
+
   String? get validationError =>
       ExportClip.validate(request(const PreparedAudio(path: '', durationSeconds: 0)))?.message;
 
@@ -115,6 +157,7 @@ class TrimState {
     double? exportProgress,
     String? lastExportPath,
     UiMessage? message,
+    TrimOutcome? outcome,
   }) => TrimState(
     source: source,
     phase: phase ?? this.phase,
@@ -133,5 +176,6 @@ class TrimState {
     exportProgress: exportProgress ?? this.exportProgress,
     lastExportPath: lastExportPath ?? this.lastExportPath,
     message: message ?? this.message,
+    outcome: outcome ?? this.outcome,
   );
 }

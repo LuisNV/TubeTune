@@ -1,4 +1,4 @@
-part of 'video_info_cubit.dart';
+part of 'video_info_bloc.dart';
 
 enum VideoInfoStatus { idle, loading, loaded, error }
 

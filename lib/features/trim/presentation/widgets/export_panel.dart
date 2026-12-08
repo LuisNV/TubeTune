@@ -7,7 +7,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/folder_field.dart';
 import '../../../../core/widgets/select_chip.dart';
 import '../../domain/entities/export_format.dart';
-import '../cubit/trim_cubit.dart';
+import '../bloc/trim_bloc.dart';
 
 /// Panel "Xuất file" bên phải màn hình Cắt đoạn.
 class ExportPanel extends StatefulWidget {
@@ -25,7 +25,7 @@ class _ExportPanelState extends State<ExportPanel> {
   @override
   void initState() {
     super.initState();
-    _name = TextEditingController(text: context.read<TrimCubit>().state.fileName);
+    _name = TextEditingController(text: context.read<TrimBloc>().state.fileName);
   }
 
   @override
@@ -36,8 +36,8 @@ class _ExportPanelState extends State<ExportPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<TrimCubit>();
-    final st = context.watch<TrimCubit>().state;
+    final bloc = context.read<TrimBloc>();
+    final st = context.watch<TrimBloc>().state;
     final ext = st.format.extension;
 
     return AppCard(
@@ -50,7 +50,7 @@ class _ExportPanelState extends State<ExportPanel> {
           const SizedBox(height: 6),
           TextField(
             controller: _name,
-            onChanged: cubit.editFileName,
+            onChanged: (v) => bloc.add(TrimFileNameChanged(v)),
             decoration: InputDecoration(suffixText: '.$ext'),
           ),
           const SizedBox(height: 16),
@@ -61,7 +61,11 @@ class _ExportPanelState extends State<ExportPanel> {
             runSpacing: 8,
             children: [
               for (final f in ExportFormat.values)
-                SelectChip(label: st.labelFor(f), selected: st.format == f, onTap: () => cubit.setFormat(f)),
+                SelectChip(
+                  label: st.labelFor(f),
+                  selected: st.format == f,
+                  onTap: () => bloc.add(TrimFormatChanged(f)),
+                ),
             ],
           ),
           if (st.format.isVideo) ...[
@@ -76,7 +80,7 @@ class _ExportPanelState extends State<ExportPanel> {
                   SelectChip(
                     label: TrimState.videoHeightLabel(h),
                     selected: st.videoHeight == h,
-                    onTap: () => cubit.setVideoHeight(h),
+                    onTap: () => bloc.add(TrimVideoHeightChanged(h)),
                   ),
               ],
             ),
@@ -84,7 +88,11 @@ class _ExportPanelState extends State<ExportPanel> {
           const SizedBox(height: 16),
           const Text('Lưu vào', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          FolderField(path: st.saveDirectory, onChange: cubit.changeDirectory, compact: true),
+          FolderField(
+            path: st.saveDirectory,
+            onChange: () => bloc.add(const TrimDirectoryChangeRequested()),
+            compact: true,
+          ),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
@@ -122,7 +130,9 @@ class _ExportPanelState extends State<ExportPanel> {
             const SizedBox(height: 10),
           ],
           FilledButton.icon(
-            onPressed: st.isReady && !st.exporting && st.validationError == null ? cubit.exportNow : null,
+            onPressed: st.isReady && !st.exporting && st.validationError == null
+                ? () => bloc.add(const TrimExportRequested())
+                : null,
             icon: const Icon(Icons.download_rounded, size: 18),
             label: Text(
               st.exporting ? (st.format.isVideo ? 'Đang tải & cắt video…' : 'Đang cắt…') : 'Cắt & tải về máy',
@@ -131,7 +141,7 @@ class _ExportPanelState extends State<ExportPanel> {
           if (st.lastExportPath != null) ...[
             const SizedBox(height: 8),
             TextButton.icon(
-              onPressed: cubit.openLastExport,
+              onPressed: () => bloc.add(const TrimOpenLastExportRequested()),
               icon: const Icon(Icons.play_circle_outline, size: 18),
               label: const Text('Mở file vừa xuất'),
             ),

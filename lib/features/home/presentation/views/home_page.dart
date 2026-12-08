@@ -11,9 +11,9 @@ import '../../../tools/presentation/cubit/tools_cubit.dart';
 import '../../../tools/presentation/widgets/tools_install_panel.dart';
 import '../../../tools/presentation/widgets/tools_setup_banner.dart';
 import '../../../trim/domain/entities/export_request.dart';
-import '../../../video_info/presentation/cubit/video_info_cubit.dart';
+import '../../../video_info/presentation/bloc/video_info_bloc.dart';
 import '../../../video_info/presentation/widgets/url_input_card.dart';
-import '../cubit/home_cubit.dart';
+import '../bloc/home_bloc.dart';
 import '../widgets/download_setup_card.dart';
 import '../widgets/home_header.dart';
 
@@ -34,19 +34,18 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  Future<void> _openTrim() async {
-    final cubit = context.read<HomeCubit>();
-    final source = await cubit.trimSource();
-    if (source == null || !mounted) return;
-    final outcome = await Navigator.of(context).pushNamed(Routes.trim, arguments: source);
-    if (outcome is TrimOutcome) await cubit.enqueueTrim(source, outcome);
+  /// Bloc yêu cầu mở Cắt đoạn (state.trimNavigation): mở, chờ kết quả, gửi lại cho Bloc.
+  Future<void> _openTrim(TrimNavigation nav) async {
+    final bloc = context.read<HomeBloc>();
+    final outcome = await Navigator.of(context).pushNamed(Routes.trim, arguments: nav.source);
+    if (outcome is TrimOutcome) bloc.add(HomeTrimFinished(nav.source, outcome));
   }
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<HomeCubit>();
-    final st = context.watch<HomeCubit>().state;
-    final video = context.watch<VideoInfoCubit>().state;
+    final bloc = context.read<HomeBloc>();
+    final st = context.watch<HomeBloc>().state;
+    final video = context.watch<VideoInfoBloc>().state;
     final actionLabel = context.select((DownloadOptionsCubit c) => c.state.actionLabel);
     final showToolsBanner = context.select((ToolsCubit c) => c.state.showBanner);
 
@@ -65,19 +64,23 @@ class _HomePageState extends State<HomePage> {
           controller: _url,
           busy: st.submitting || video.loading,
           error: video.status == VideoInfoStatus.error ? video.error : null,
-          onPasted: cubit.onUrlPasted,
-          onSubmit: cubit.submit,
-          onChanged: cubit.onUrlChanged,
+          onPasted: (url) => bloc.add(HomeUrlPasted(url)),
+          onSubmit: () => bloc.add(const HomeSubmitted()),
+          onChanged: (url) => bloc.add(HomeUrlChanged(url)),
           actionLabel: actionLabel,
         ),
         TwoPane(
           breakpoint: 940,
           sideWidth: 360,
-          main: DownloadSetupCard(onTrim: _openTrim),
+          main: DownloadSetupCard(onTrim: () => bloc.add(const HomeTrimRequested())),
           side: const DownloadQueuePanel(),
         ),
       ],
     );
-    return MessageListener<HomeCubit, HomeState>(select: (s) => s.message, child: page);
+    return BlocListener<HomeBloc, HomeState>(
+      listenWhen: (a, b) => b.trimNavigation != null && !identical(a.trimNavigation, b.trimNavigation),
+      listener: (_, s) => _openTrim(s.trimNavigation!),
+      child: MessageListener<HomeBloc, HomeState>(select: (s) => s.message, child: page),
+    );
   }
 }

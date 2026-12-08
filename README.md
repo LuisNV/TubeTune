@@ -20,7 +20,7 @@ flutter pub get
 flutter run -d linux     # hoặc windows / macos
 ```
 
-## Kiến trúc: Cubit (flutter_bloc) + Clean Architecture, chia theo feature
+## Kiến trúc: Bloc/Cubit (flutter_bloc) + Clean Architecture, chia theo feature
 
 ```
 lib/
@@ -28,7 +28,7 @@ lib/
 ├── app/                      # Composition root – nơi DUY NHẤT nối các feature với nhau
 │   ├── di.dart               # get_it: đăng ký data → domain → presentation cho từng feature
 │   ├── bootstrap.dart        # nối sự kiện giữa feature (download/trim → history)
-│   ├── app_router.dart       # route → màn hình + Cubit theo vòng đời màn hình
+│   ├── app_router.dart       # route → màn hình + Bloc/Cubit theo vòng đời màn hình
 │   └── app.dart
 ├── core/                     # Dùng chung, KHÔNG import feature nào
 │   ├── error/                # Failure (domain) & Exception (data)
@@ -63,7 +63,7 @@ features/<feature>/
 │   ├── models/          # (de)serialize ↔ entity
 │   └── repositories/    # implement interface của domain, đổi Exception → Failure
 └── presentation/
-    ├── cubit/           # <x>_cubit.dart + <x>_state.dart (state bất biến), chỉ gọi use case
+    ├── bloc/ | cubit/   # Bloc: <x>_bloc + _event + _state; Cubit: <x>_cubit + _state. Chỉ gọi use case
     ├── views/           # màn hình
     └── widgets/
 ```
@@ -71,11 +71,23 @@ features/<feature>/
 ### Quy tắc phụ thuộc
 
 - `presentation → domain ← data`; `domain` không biết gì về Flutter / data.
-- View đọc state bằng `context.watch<XCubit>().state` (hoặc `context.select`) và gọi hàm qua
-  `context.read<XCubit>()`; Cubit chỉ gọi **use case** và `emit` state mới (bất biến, có `copyWith`).
+- **Phần đơn giản dùng Cubit, phần phức tạp dùng Bloc:**
+
+  | Bloc (event + transformer) | Vì sao |
+  |---|---|
+  | `VideoInfoBloc` | `restartable()`: link mới huỷ yêu cầu cũ đang chờ |
+  | `HomeBloc` | gõ link `restartable()` + chờ 600ms (debounce); Tải / Cắt đoạn `droppable()` |
+  | `TrimBloc` | nhiều nguồn event (kéo, gõ, trình phát, xuất file); tải lại `restartable()`, xuất `droppable()`, phát/dừng `sequential()` |
+
+  Cubit: `SettingsCubit`, `ToolsCubit`, `DownloadOptionsCubit`, `DownloadQueueCubit`, `HistoryCubit`.
+- View đọc state bằng `context.watch<X>().state` (hoặc `context.select`). Với Cubit gọi hàm qua
+  `context.read<XCubit>()`; với Bloc gửi event `context.read<XBloc>().add(...)`.
+  State bất biến, có `copyWith`.
+- Kết quả cần màn hình xử lý (mở Cắt đoạn, đóng Cắt đoạn trả kết quả) là *hiệu ứng một lần* trong state
+  (`HomeState.trimNavigation`, `TrimState.outcome`), màn hình nghe bằng `BlocListener`.
 - Thông báo một lần (SnackBar) là `UiMessage` trong state, hiện bằng `MessageListener` (`BlocListener`).
 - Cubit sống suốt app (Settings, Tools, DownloadQueue) do get_it giữ, cấp qua `BlocProvider.value`;
-  Cubit theo màn hình (Home, Trim, History) tạo bằng `BlocProvider(create:)` và tự `close` khi rời màn hình.
+  Bloc/Cubit theo màn hình (Home, VideoInfo, DownloadOptions, Trim, History) tạo bằng `BlocProvider(create:)` và tự `close` khi rời màn hình.
 - Repository trả `Result<T>` (`Success` / `Error(Failure)`), không ném exception lên trên.
 - Feature không gọi data/presentation của feature khác. Việc ánh xạ giữa các feature
   (VideoInfo → DownloadRequest, TrimOutcome → ClipRange, sự kiện tải xong → lịch sử)
@@ -84,12 +96,12 @@ features/<feature>/
 
 ### Luồng chính
 
-1. Dán link → `HomeCubit` → `VideoInfoCubit.load` → `FetchVideoInfo` →
+1. Dán link → `HomeBloc` → `VideoInfoBloc` (`VideoInfoRequested`) → `FetchVideoInfo` →
    `VideoInfoRepository` → `yt-dlp --dump-single-json` → hiện **Xem trước**.
 2. **Tải MP3** → `EnqueueDownloads` → `DownloadRepositoryImpl` (hàng đợi, tối đa 2 tác vụ song song)
    → `yt-dlp -x --audio-format mp3 --audio-quality 320K [--embed-metadata --embed-thumbnail]`.
    Playlist được thêm thành từng mục.
-3. **Cắt đoạn trước khi tải** → `TrimPage` (`TrimCubit`):
+3. **Cắt đoạn trước khi tải** → `TrimPage` (`TrimBloc`):
    tải audio gốc vào bộ nhớ tạm, `ffmpeg` giải mã PCM để vẽ waveform, nghe thử bằng `audioplayers`.
    - **Cắt & tải về máy**: `ExportClip` → `ffmpeg -ss … -to … -af afade…` ngay lập tức.
    - **Thêm vào hàng đợi**: trả `TrimOutcome` về màn hình chính → thêm vào hàng đợi với `ClipRange`.
