@@ -1,57 +1,56 @@
 import 'dart:async';
 
-import '../../../../core/presentation/base_view_model.dart';
+import '../../../../core/presentation/safe_cubit.dart';
+import '../../../../core/presentation/ui_message.dart';
 import '../../../download/domain/entities/audio_quality.dart';
 import '../../../download/domain/entities/clip_range.dart';
 import '../../../download/domain/entities/download_request.dart';
 import '../../../download/domain/usecases/enqueue_downloads.dart';
-import '../../../download/presentation/viewmodels/download_options_view_model.dart';
+import '../../../download/presentation/cubit/download_options_cubit.dart';
 import '../../../settings/domain/entities/app_settings.dart';
 import '../../../trim/domain/entities/export_format.dart';
 import '../../../trim/domain/entities/export_request.dart';
 import '../../../trim/domain/entities/trim_source.dart';
 import '../../../video_info/domain/entities/video_info.dart';
 import '../../../video_info/domain/usecases/fetch_video_info.dart';
-import '../../../video_info/presentation/viewmodels/video_info_view_model.dart';
+import '../../../video_info/presentation/cubit/video_info_cubit.dart';
+
+part 'home_state.dart';
 
 /// Điều phối màn hình chính: ghép feature video_info, download, trim và settings.
 /// Đây là nơi duy nhất ánh xạ entity giữa các feature.
-class HomeViewModel extends BaseViewModel {
-  HomeViewModel({
+class HomeCubit extends SafeCubit<HomeState> {
+  HomeCubit({
     required this.video,
     required this.options,
     required EnqueueDownloads enqueue,
     required AppSettings Function() settings,
   }) : _enqueue = enqueue,
-       _settings = settings {
-    video.addListener(_onVideoChanged);
+       _settings = settings,
+       super(const HomeState()) {
+    _videoSub = video.stream.listen(_onVideoChanged);
     final s = _settings();
     options.applyDefaults(bitrateKbps: s.defaultBitrateKbps, embedMetadata: s.embedMetadata);
   }
 
-  final VideoInfoViewModel video;
-  final DownloadOptionsViewModel options;
+  final VideoInfoCubit video;
+  final DownloadOptionsCubit options;
   final EnqueueDownloads _enqueue;
   final AppSettings Function() _settings;
+  late final StreamSubscription<VideoInfoState> _videoSub;
 
   VideoInfo? _lastInfo;
   Timer? _debounce;
 
-  bool _submitting = false;
-  bool get submitting => _submitting;
-
-  String? _message;
-  String? get message => _message;
-  void consumeMessage() => _message = null;
-
-  void _onVideoChanged() {
-    final info = video.info;
+  void _onVideoChanged(VideoInfoState s) {
+    final info = s.info;
     if (info != null && !identical(info, _lastInfo)) {
       _lastInfo = info;
       options.resetFileName(info.title);
     }
-    notify();
   }
+
+  void _say(String text) => safeEmit(state.copyWith(message: UiMessage(text)));
 
   /// Gõ link: tự tải phần xem trước sau 600ms nếu là link YouTube.
   void onUrlChanged(String url) {
@@ -66,16 +65,16 @@ class HomeViewModel extends BaseViewModel {
     video.load(url);
   }
 
-  /// "Tải MP3": thêm video (hoặc mọi video trong playlist) vào hàng đợi.
+  /// "Tải MP3/MP4": thêm video (hoặc mọi video trong playlist) vào hàng đợi.
   Future<void> submit() async {
-    if (_submitting) return;
+    if (state.submitting) return;
     _debounce?.cancel();
-    _submitting = true;
-    notify();
+    safeEmit(state.copyWith(submitting: true));
     try {
       final info = await _ensureInfo();
       if (info == null) return;
       final s = _settings();
+      final o = options.state;
       final items = info.isPlaylist ? info.entries : [info];
       final requests = [
         for (final v in items)
@@ -83,22 +82,23 @@ class HomeViewModel extends BaseViewModel {
             url: v.url,
             title: v.title,
             artist: v.channel,
-            fileName: info.isPlaylist || options.fileName.trim().isEmpty ? v.title : options.fileName,
+            fileName: info.isPlaylist || o.fileName.trim().isEmpty ? v.title : o.fileName,
             outputDirectory: s.saveDirectory,
-            bitrateKbps: options.quality.kbps,
-            format: options.format,
-            videoHeight: options.videoQuality.maxHeight,
-            embedMetadata: options.embedMetadata,
+            bitrateKbps: o.quality.kbps,
+            format: o.format,
+            videoHeight: o.videoQuality.maxHeight,
+            embedMetadata: o.embedMetadata,
           ),
       ];
       final r = await _enqueue(requests);
-      _message = r.fold(
-        (f) => f.message,
-        (ids) => ids.length == 1 ? 'Đã thêm vào hàng đợi' : 'Đã thêm ${ids.length} bài vào hàng đợi',
+      _say(
+        r.fold(
+          (f) => f.message,
+          (ids) => ids.length == 1 ? 'Đã thêm vào hàng đợi' : 'Đã thêm ${ids.length} bài vào hàng đợi',
+        ),
       );
     } finally {
-      _submitting = false;
-      notify();
+      safeEmit(state.copyWith(submitting: false));
     }
   }
 
@@ -107,20 +107,20 @@ class HomeViewModel extends BaseViewModel {
     final info = await _ensureInfo();
     if (info == null) return null;
     if (info.isPlaylist) {
-      _message = 'Cắt đoạn chỉ áp dụng cho một video, không phải playlist';
-      notify();
+      _say('Cắt đoạn chỉ áp dụng cho một video, không phải playlist');
       return null;
     }
+    final o = options.state;
     return TrimSource(
       url: info.url,
       title: info.title,
       channel: info.channel,
-      suggestedFileName: options.fileName.trim().isEmpty ? info.title : options.fileName,
+      suggestedFileName: o.fileName.trim().isEmpty ? info.title : o.fileName,
       saveDirectory: _settings().saveDirectory,
       durationSeconds: info.durationSeconds,
-      bitrateKbps: options.quality.kbps,
-      preferVideo: options.isVideo,
-      videoHeight: options.videoQuality.maxHeight,
+      bitrateKbps: o.quality.kbps,
+      preferVideo: o.isVideo,
+      videoHeight: o.videoQuality.maxHeight,
     );
   }
 
@@ -141,7 +141,7 @@ class HomeViewModel extends BaseViewModel {
           ExportFormat.m4a || ExportFormat.ringtone => MediaFormat.m4a,
         },
         videoHeight: outcome.videoHeight,
-        embedMetadata: options.embedMetadata,
+        embedMetadata: options.state.embedMetadata,
         clip: ClipRange(
           startSeconds: outcome.selection.start,
           endSeconds: outcome.selection.end,
@@ -150,20 +150,19 @@ class HomeViewModel extends BaseViewModel {
         ),
       ),
     ]);
-    _message = r.fold((f) => f.message, (_) => 'Đã thêm đoạn cắt vào hàng đợi');
-    notify();
+    _say(r.fold((f) => f.message, (_) => 'Đã thêm đoạn cắt vào hàng đợi'));
   }
 
   Future<VideoInfo?> _ensureInfo() async {
-    final current = video.info;
-    if (current != null && video.status == VideoInfoStatus.loaded) return current;
+    final s = video.state;
+    if (s.info != null && s.status == VideoInfoStatus.loaded) return s.info;
     return video.load();
   }
 
   @override
-  void dispose() {
+  Future<void> close() {
     _debounce?.cancel();
-    video.removeListener(_onVideoChanged);
-    super.dispose();
+    _videoSub.cancel();
+    return super.close();
   }
 }

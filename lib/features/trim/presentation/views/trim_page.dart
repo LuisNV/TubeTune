@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/labeled_checkbox.dart';
+import '../../../../core/widgets/message_listener.dart';
 import '../../../../core/widgets/page_scaffold.dart';
 import '../../domain/entities/export_request.dart';
-import '../viewmodels/trim_view_model.dart';
+import '../cubit/trim_cubit.dart';
 import '../widgets/export_panel.dart';
 import '../widgets/time_stepper.dart';
 import '../widgets/waveform_selector.dart';
@@ -24,34 +25,30 @@ class _TrimPageState extends State<TrimPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<TrimViewModel>().init());
+    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<TrimCubit>().init());
   }
 
   void _addToQueue() {
-    final outcome = context.read<TrimViewModel>().buildOutcome();
+    final outcome = context.read<TrimCubit>().buildOutcome();
     if (outcome != null) Navigator.of(context).pop<TrimOutcome>(outcome);
   }
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<TrimViewModel>();
-    final message = vm.message;
-    if (message != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        vm.consumeMessage();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-      });
-    }
+    final source = context.read<TrimCubit>().state.source;
 
-    return PageScaffold(
-      children: [
-        _Header(title: vm.source.title, channel: vm.source.channel),
-        TwoPane(
-          breakpoint: 980,
-          main: const _EditorCard(),
-          side: ExportPanel(onAddToQueue: _addToQueue),
-        ),
-      ],
+    return MessageListener<TrimCubit, TrimState>(
+      select: (s) => s.message,
+      child: PageScaffold(
+        children: [
+          _Header(title: source.title, channel: source.channel),
+          TwoPane(
+            breakpoint: 980,
+            main: const _EditorCard(),
+            side: ExportPanel(onAddToQueue: _addToQueue),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -104,7 +101,8 @@ class _EditorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<TrimViewModel>();
+    final cubit = context.read<TrimCubit>();
+    final st = context.watch<TrimCubit>().state;
     const tabular = [FontFeature.tabularFigures()];
 
     return AppCard(
@@ -118,10 +116,10 @@ class _EditorCard extends StatelessWidget {
                 child: SizedBox.square(
                   dimension: 52,
                   child: IconButton.filled(
-                    onPressed: vm.isReady ? vm.togglePlay : null,
+                    onPressed: st.isReady ? cubit.togglePlay : null,
                     style: IconButton.styleFrom(backgroundColor: AppColors.accent),
                     icon: Icon(
-                      vm.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      st.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                       color: Colors.white,
                     ),
                   ),
@@ -137,7 +135,7 @@ class _EditorCard extends StatelessWidget {
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                     ),
                     Text(
-                      '${vm.startLabel} → ${vm.endLabel} · tổng ${vm.totalLabel}',
+                      '${st.startLabel} → ${st.endLabel} · tổng ${st.totalLabel}',
                       style: const TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,
@@ -150,21 +148,21 @@ class _EditorCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          _status(vm),
+          _status(st, cubit),
           WaveformSelector(
-            waveform: vm.waveform,
-            selection: vm.selection,
-            playhead: vm.playheadFraction,
-            onStartChanged: vm.setStartFraction,
-            onEndChanged: vm.setEndFraction,
-            onMoved: vm.moveToFraction,
-            fixedWindow: vm.isFixedWindow,
+            waveform: st.waveform,
+            selection: st.selection,
+            playhead: st.playheadFraction,
+            onStartChanged: cubit.setStartFraction,
+            onEndChanged: cubit.setEndFraction,
+            onMoved: cubit.moveToFraction,
+            fixedWindow: st.isFixedWindow,
           ),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              for (final l in vm.axisLabels)
+              for (final l in st.axisLabels)
                 Text(
                   l,
                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, fontFeatures: tabular),
@@ -175,14 +173,14 @@ class _EditorCard extends StatelessWidget {
           Row(
             children: [
               Icon(
-                vm.isFixedWindow ? Icons.swipe_rounded : Icons.open_with_rounded,
+                st.isFixedWindow ? Icons.swipe_rounded : Icons.open_with_rounded,
                 size: 15,
                 color: AppColors.textHint,
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  vm.dragHint,
+                  st.dragHint,
                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ),
@@ -194,19 +192,19 @@ class _EditorCard extends StatelessWidget {
               final items = [
                 TimeStepper(
                   label: 'Bắt đầu',
-                  value: vm.startLabel,
-                  onMinus: () => vm.nudgeStart(-1),
-                  onPlus: () => vm.nudgeStart(1),
-                  onSubmitted: vm.setStartText,
+                  value: st.startLabel,
+                  onMinus: () => cubit.nudgeStart(-1),
+                  onPlus: () => cubit.nudgeStart(1),
+                  onSubmitted: cubit.setStartText,
                   minusTooltip: 'Lùi điểm bắt đầu 1 giây',
                   plusTooltip: 'Tiến điểm bắt đầu 1 giây',
                 ),
                 TimeStepper(
                   label: 'Kết thúc',
-                  value: vm.endLabel,
-                  onMinus: () => vm.nudgeEnd(-1),
-                  onPlus: () => vm.nudgeEnd(1),
-                  onSubmitted: vm.setEndText,
+                  value: st.endLabel,
+                  onMinus: () => cubit.nudgeEnd(-1),
+                  onPlus: () => cubit.nudgeEnd(1),
+                  onSubmitted: cubit.setEndText,
                   minusTooltip: 'Lùi điểm kết thúc 1 giây',
                   plusTooltip: 'Tiến điểm kết thúc 1 giây',
                 ),
@@ -225,7 +223,7 @@ class _EditorCard extends StatelessWidget {
                         color: AppColors.track,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(vm.lengthLabel, style: AppTheme.display(size: 18, weight: FontWeight.w700)),
+                      child: Text(st.lengthLabel, style: AppTheme.display(size: 18, weight: FontWeight.w700)),
                     ),
                   ],
                 ),
@@ -253,14 +251,18 @@ class _EditorCard extends StatelessWidget {
             spacing: 20,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              LabeledCheckbox(value: vm.selection.fadeIn, label: 'Fade in 2 giây', onChanged: vm.setFadeIn),
               LabeledCheckbox(
-                value: vm.selection.fadeOut,
+                value: st.selection.fadeIn,
+                label: 'Fade in 2 giây',
+                onChanged: cubit.setFadeIn,
+              ),
+              LabeledCheckbox(
+                value: st.selection.fadeOut,
                 label: 'Fade out 2 giây',
-                onChanged: vm.setFadeOut,
+                onChanged: cubit.setFadeOut,
               ),
               TextButton(
-                onPressed: vm.reset,
+                onPressed: cubit.reset,
                 style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
                 child: const Text('Chọn lại toàn bộ', style: TextStyle(fontSize: 14)),
               ),
@@ -271,8 +273,8 @@ class _EditorCard extends StatelessWidget {
     );
   }
 
-  Widget _status(TrimViewModel vm) {
-    switch (vm.phase) {
+  Widget _status(TrimState st, TrimCubit cubit) {
+    switch (st.phase) {
       case TrimPhase.preparing:
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -280,12 +282,12 @@ class _EditorCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Đang tải audio để nghe thử… ${(vm.prepareProgress * 100).round()}%',
+                'Đang tải audio để nghe thử… ${(st.prepareProgress * 100).round()}%',
                 style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 6),
               LinearProgressIndicator(
-                value: vm.prepareProgress == 0 ? null : vm.prepareProgress,
+                value: st.prepareProgress == 0 ? null : st.prepareProgress,
                 minHeight: 4,
                 backgroundColor: AppColors.track,
                 color: AppColors.accent,
@@ -308,11 +310,11 @@ class _EditorCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Không tải được audio: ${vm.error ?? ''}\nBạn vẫn có thể chọn đoạn và thêm vào hàng đợi.',
+                  'Không tải được audio: ${st.error ?? ''}\nBạn vẫn có thể chọn đoạn và thêm vào hàng đợi.',
                   style: const TextStyle(fontSize: 13, color: AppColors.danger),
                 ),
               ),
-              TextButton(onPressed: vm.init, child: const Text('Thử lại')),
+              TextButton(onPressed: cubit.init, child: const Text('Thử lại')),
             ],
           ),
         );

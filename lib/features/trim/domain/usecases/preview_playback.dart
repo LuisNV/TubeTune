@@ -1,6 +1,6 @@
 import '../repositories/trim_repository.dart';
 
-/// Gom các thao tác nghe thử thành một use case cho ViewModel.
+/// Gom các thao tác nghe thử thành một use case cho Cubit.
 class PreviewPlayback {
   const PreviewPlayback(this._player);
   final AudioPreviewRepository _player;

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -9,10 +9,10 @@ import '../../../../core/widgets/labeled_checkbox.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/select_chip.dart';
 import '../../../download/domain/entities/audio_quality.dart';
-import '../../../download/presentation/viewmodels/download_options_view_model.dart';
+import '../../../download/presentation/cubit/download_options_cubit.dart';
 import '../../../download/presentation/widgets/quality_selector.dart';
-import '../../../settings/presentation/viewmodels/settings_view_model.dart';
-import '../../../video_info/presentation/viewmodels/video_info_view_model.dart';
+import '../../../settings/presentation/cubit/settings_cubit.dart';
+import '../../../video_info/presentation/cubit/video_info_cubit.dart';
 import '../../../video_info/presentation/widgets/video_thumbnail.dart';
 
 /// Thẻ lớn bên trái: Xem trước + Chất lượng + Lưu vào.
@@ -37,9 +37,11 @@ class _DownloadSetupCardState extends State<DownloadSetupCard> {
 
   @override
   Widget build(BuildContext context) {
-    final video = context.watch<VideoInfoViewModel>();
-    final options = context.watch<DownloadOptionsViewModel>();
-    final settings = context.watch<SettingsViewModel>();
+    final video = context.watch<VideoInfoCubit>().state;
+    final optionsCubit = context.read<DownloadOptionsCubit>();
+    final options = context.watch<DownloadOptionsCubit>().state;
+    final settingsCubit = context.read<SettingsCubit>();
+    final saveDirectory = context.select((SettingsCubit c) => c.state.settings.saveDirectory);
 
     if (_syncedVersion != options.fileNameVersion) {
       _syncedVersion = options.fileNameVersion;
@@ -95,7 +97,7 @@ class _DownloadSetupCardState extends State<DownloadSetupCard> {
             TextField(
               controller: _fileName,
               enabled: info != null && !info.isPlaylist,
-              onChanged: options.editFileName,
+              onChanged: optionsCubit.editFileName,
               decoration: InputDecoration(
                 suffixText: '.${options.format.extension}',
                 hintText: info?.isPlaylist == true ? 'Dùng tên từng video' : null,
@@ -141,12 +143,12 @@ class _DownloadSetupCardState extends State<DownloadSetupCard> {
               SelectChip(
                 label: 'MP3 · chỉ âm thanh',
                 selected: !options.isVideo,
-                onTap: () => options.selectFormat(MediaFormat.mp3),
+                onTap: () => optionsCubit.selectFormat(MediaFormat.mp3),
               ),
               SelectChip(
                 label: 'MP4 · video',
                 selected: options.isVideo,
-                onTap: () => options.selectFormat(MediaFormat.mp4),
+                onTap: () => optionsCubit.selectFormat(MediaFormat.mp4),
               ),
             ],
           ),
@@ -155,25 +157,25 @@ class _DownloadSetupCardState extends State<DownloadSetupCard> {
           const SizedBox(height: 10),
           if (options.isVideo)
             QualitySelector(
-              options: [for (final q in options.videoQualities) QualityOption(q.label, q.note)],
-              selectedIndex: options.videoQualities.indexOf(options.videoQuality),
-              onSelected: (i) => options.selectVideoQuality(options.videoQualities[i]),
+              options: [for (final q in DownloadOptionsState.videoQualities) QualityOption(q.label, q.note)],
+              selectedIndex: DownloadOptionsState.videoQualities.indexOf(options.videoQuality),
+              onSelected: (i) => optionsCubit.selectVideoQuality(DownloadOptionsState.videoQualities[i]),
             )
           else
             QualitySelector(
-              options: [for (final q in options.qualities) QualityOption(q.label, q.note)],
-              selectedIndex: options.qualities.indexWhere((q) => q.kbps == options.quality.kbps),
-              onSelected: (i) => options.selectQuality(options.qualities[i]),
+              options: [for (final q in DownloadOptionsState.qualities) QualityOption(q.label, q.note)],
+              selectedIndex: DownloadOptionsState.qualities.indexWhere((q) => q.kbps == options.quality.kbps),
+              onSelected: (i) => optionsCubit.selectQuality(DownloadOptionsState.qualities[i]),
             ),
           const SizedBox(height: 18),
           const SectionLabel('Lưu vào'),
           const SizedBox(height: 10),
-          FolderField(path: settings.settings.saveDirectory, onChange: settings.changeSaveDirectory),
+          FolderField(path: saveDirectory, onChange: settingsCubit.changeSaveDirectory),
           const SizedBox(height: 4),
           LabeledCheckbox(
             value: options.embedMetadata,
             label: 'Gắn ảnh bìa và thông tin (tên, kênh) vào file ${options.format.label}',
-            onChanged: options.setEmbedMetadata,
+            onChanged: optionsCubit.setEmbedMetadata,
           ),
         ],
       ),

@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/widgets/message_listener.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/download_task.dart';
-import '../viewmodels/download_queue_view_model.dart';
+import '../cubit/download_queue_cubit.dart';
 
 /// Panel "Hàng đợi" bên phải màn hình chính.
 class DownloadQueuePanel extends StatelessWidget {
@@ -13,16 +15,10 @@ class DownloadQueuePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<DownloadQueueViewModel>();
-    final message = vm.message;
-    if (message != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        vm.consumeMessage();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-      });
-    }
+    final cubit = context.read<DownloadQueueCubit>();
+    final st = context.watch<DownloadQueueCubit>().state;
 
-    return AppCard(
+    final card = AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -30,13 +26,13 @@ class DownloadQueuePanel extends StatelessWidget {
             children: [
               Expanded(child: Text('Hàng đợi', style: AppTheme.display(size: 18))),
               TextButton(
-                onPressed: vm.hasFinished ? vm.clearFinished : null,
+                onPressed: st.hasFinished ? cubit.clearFinished : null,
                 child: const Text('Xoá đã xong'),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          if (vm.tasks.isEmpty)
+          if (st.tasks.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
               child: Text(
@@ -45,18 +41,19 @@ class DownloadQueuePanel extends StatelessWidget {
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
             ),
-          for (final t in vm.tasks) ...[QueueItemTile(task: t, vm: vm), const SizedBox(height: 14)],
+          for (final t in st.tasks) ...[QueueItemTile(task: t, cubit: cubit), const SizedBox(height: 14)],
         ],
       ),
     );
+    return MessageListener<DownloadQueueCubit, DownloadQueueState>(select: (s) => s.message, child: card);
   }
 }
 
 class QueueItemTile extends StatelessWidget {
-  const QueueItemTile({super.key, required this.task, required this.vm});
+  const QueueItemTile({super.key, required this.task, required this.cubit});
 
   final DownloadTask task;
-  final DownloadQueueViewModel vm;
+  final DownloadQueueCubit cubit;
 
   String get _quality => task.request.qualityLabel;
 
@@ -68,10 +65,10 @@ class QueueItemTile extends StatelessWidget {
         iconColor: AppColors.success,
         title: task.request.displayName,
         subtitle: 'Xong · $_quality',
-        action: _smallButton('Mở', () => vm.open(task)),
+        action: _smallButton('Mở', () => cubit.open(task)),
         secondary: IconButton(
           tooltip: 'Mở thư mục chứa file',
-          onPressed: () => vm.reveal(task),
+          onPressed: () => cubit.reveal(task),
           icon: const Icon(Icons.folder_open_outlined, size: 18),
         ),
       ),
@@ -82,10 +79,10 @@ class QueueItemTile extends StatelessWidget {
         subtitle: 'Lỗi: ${task.error ?? 'không rõ'}',
         subtitleColor: AppColors.danger,
         danger: true,
-        action: _smallButton('Thử lại', () => vm.retry(task.id), danger: true),
+        action: _smallButton('Thử lại', () => cubit.retry(task.id), danger: true),
         secondary: IconButton(
           tooltip: 'Xoá khỏi hàng đợi',
-          onPressed: () => vm.remove(task.id),
+          onPressed: () => cubit.remove(task.id),
           icon: const Icon(Icons.close, size: 18, color: AppColors.danger),
         ),
       ),
@@ -94,7 +91,7 @@ class QueueItemTile extends StatelessWidget {
         iconColor: AppColors.textHint,
         title: task.request.displayName,
         subtitle: 'Đã huỷ',
-        action: _smallButton('Thử lại', () => vm.retry(task.id)),
+        action: _smallButton('Thử lại', () => cubit.retry(task.id)),
       ),
       _ => _progressCard(),
     };
@@ -150,7 +147,7 @@ class QueueItemTile extends StatelessWidget {
                 ),
               ),
               InkWell(
-                onTap: () => vm.cancel(task.id),
+                onTap: () => cubit.cancel(task.id),
                 borderRadius: BorderRadius.circular(6),
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),

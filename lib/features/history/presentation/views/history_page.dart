@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/message_listener.dart';
 import '../../../../core/widgets/page_scaffold.dart';
 import '../../domain/entities/history_entry.dart';
-import '../viewmodels/history_view_model.dart';
+import '../cubit/history_cubit.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
@@ -19,10 +20,10 @@ class _HistoryPageState extends State<HistoryPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<HistoryViewModel>().load());
+    WidgetsBinding.instance.addPostFrameCallback((_) => context.read<HistoryCubit>().load());
   }
 
-  Future<void> _confirmClear(HistoryViewModel vm) async {
+  Future<void> _confirmClear(HistoryCubit cubit) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -34,21 +35,15 @@ class _HistoryPageState extends State<HistoryPage> {
         ],
       ),
     );
-    if (ok == true) await vm.clear();
+    if (ok == true) await cubit.clear();
   }
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<HistoryViewModel>();
-    final message = vm.message;
-    if (message != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        vm.consumeMessage();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-      });
-    }
+    final cubit = context.read<HistoryCubit>();
+    final st = context.watch<HistoryCubit>().state;
 
-    return PageScaffold(
+    final page = PageScaffold(
       children: [
         Row(
           children: [
@@ -71,7 +66,7 @@ class _HistoryPageState extends State<HistoryPage> {
               child: Text('Lịch sử', style: AppTheme.display(size: 22, weight: FontWeight.w700)),
             ),
             TextButton(
-              onPressed: vm.isEmpty ? null : () => _confirmClear(vm),
+              onPressed: st.isEmpty ? null : () => _confirmClear(cubit),
               child: const Text('Xoá lịch sử'),
             ),
           ],
@@ -81,14 +76,14 @@ class _HistoryPageState extends State<HistoryPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextField(
-                onChanged: vm.search,
+                onChanged: cubit.search,
                 decoration: const InputDecoration(
                   hintText: 'Tìm theo tên…',
                   prefixIcon: Icon(Icons.search, size: 18),
                 ),
               ),
               const SizedBox(height: 14),
-              if (vm.entries.isEmpty)
+              if (st.entries.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
                   child: Text(
@@ -97,16 +92,17 @@ class _HistoryPageState extends State<HistoryPage> {
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
-              for (final e in vm.entries) _tile(vm, e),
+              for (final e in st.entries) _tile(cubit, e),
             ],
           ),
         ),
       ],
     );
+    return MessageListener<HistoryCubit, HistoryState>(select: (s) => s.message, child: page);
   }
 
-  Widget _tile(HistoryViewModel vm, HistoryEntry e) {
-    final exists = vm.fileExists(e);
+  Widget _tile(HistoryCubit cubit, HistoryEntry e) {
+    final exists = cubit.fileExists(e);
     final d = e.createdAt;
     final date =
         '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} '
@@ -150,18 +146,18 @@ class _HistoryPageState extends State<HistoryPage> {
           if (exists) ...[
             IconButton(
               tooltip: 'Mở thư mục chứa file',
-              onPressed: () => vm.reveal(e),
+              onPressed: () => cubit.reveal(e),
               icon: const Icon(Icons.folder_open_outlined, size: 18),
             ),
             OutlinedButton(
-              onPressed: () => vm.open(e),
+              onPressed: () => cubit.open(e),
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 36)),
               child: const Text('Mở', style: TextStyle(fontSize: 13)),
             ),
           ],
           IconButton(
             tooltip: 'Xoá khỏi lịch sử',
-            onPressed: () => vm.remove(e),
+            onPressed: () => cubit.remove(e),
             icon: const Icon(Icons.close, size: 18),
           ),
         ],

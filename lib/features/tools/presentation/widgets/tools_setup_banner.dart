@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../viewmodels/tools_view_model.dart';
+import '../cubit/tools_cubit.dart';
 
 /// Thanh báo ở màn hình chính khi thiếu yt-dlp/ffmpeg hoặc đang tự tải.
 class ToolsSetupBanner extends StatelessWidget {
@@ -10,12 +10,13 @@ class ToolsSetupBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<ToolsViewModel>();
-    if (!vm.installing && vm.error == null && (vm.ready || !vm.checked)) {
+    final cubit = context.read<ToolsCubit>();
+    final st = context.watch<ToolsCubit>().state;
+    if (!st.showBanner) {
       return const SizedBox.shrink();
     }
-    final failed = !vm.installing && vm.error != null;
-    final names = vm.missing.map((t) => t.label).join(' và ');
+    final failed = !st.installing && st.error != null;
+    final names = st.missing.map((t) => t.label).join(' và ');
 
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
@@ -37,7 +38,7 @@ class ToolsSetupBanner extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  vm.installing
+                  st.installing
                       ? 'Đang cài công cụ cần thiết (chỉ một lần)'
                       : failed
                       ? 'Chưa cài được $names'
@@ -46,21 +47,21 @@ class ToolsSetupBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  vm.installing
-                      ? vm.progressLabel
+                  st.installing
+                      ? st.progressLabel
                       : failed
-                      ? vm.error!
+                      ? st.error!
                       : 'TubeTune cần yt-dlp và ffmpeg để tải và cắt. App có thể tự tải về (khoảng 80 MB).',
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                 ),
-                if (vm.installing) ...[
+                if (st.installing) ...[
                   const SizedBox(height: 10),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
-                      value: vm.progress?.fraction,
+                      value: st.progress?.fraction,
                       minHeight: 6,
                       backgroundColor: AppColors.track,
                       color: AppColors.accent,
@@ -70,11 +71,11 @@ class ToolsSetupBanner extends StatelessWidget {
               ],
             ),
           ),
-          if (!vm.installing) ...[
+          if (!st.installing) ...[
             const SizedBox(width: 14),
             FilledButton(
-              onPressed: vm.missing.isEmpty ? vm.clearMessages : vm.installMissing,
-              child: Text(vm.missing.isEmpty ? 'Đóng' : (failed ? 'Thử lại' : 'Cài tự động')),
+              onPressed: st.missing.isEmpty ? cubit.clearMessages : cubit.installMissing,
+              child: Text(st.missing.isEmpty ? 'Đóng' : (failed ? 'Thử lại' : 'Cài tự động')),
             ),
           ],
         ],

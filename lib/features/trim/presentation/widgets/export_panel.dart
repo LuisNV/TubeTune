@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -7,7 +7,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/folder_field.dart';
 import '../../../../core/widgets/select_chip.dart';
 import '../../domain/entities/export_format.dart';
-import '../viewmodels/trim_view_model.dart';
+import '../cubit/trim_cubit.dart';
 
 /// Panel "Xuất file" bên phải màn hình Cắt đoạn.
 class ExportPanel extends StatefulWidget {
@@ -25,7 +25,7 @@ class _ExportPanelState extends State<ExportPanel> {
   @override
   void initState() {
     super.initState();
-    _name = TextEditingController(text: context.read<TrimViewModel>().fileName);
+    _name = TextEditingController(text: context.read<TrimCubit>().state.fileName);
   }
 
   @override
@@ -36,8 +36,9 @@ class _ExportPanelState extends State<ExportPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<TrimViewModel>();
-    final ext = vm.format.extension;
+    final cubit = context.read<TrimCubit>();
+    final st = context.watch<TrimCubit>().state;
+    final ext = st.format.extension;
 
     return AppCard(
       child: Column(
@@ -49,7 +50,7 @@ class _ExportPanelState extends State<ExportPanel> {
           const SizedBox(height: 6),
           TextField(
             controller: _name,
-            onChanged: vm.editFileName,
+            onChanged: cubit.editFileName,
             decoration: InputDecoration(suffixText: '.$ext'),
           ),
           const SizedBox(height: 16),
@@ -60,10 +61,10 @@ class _ExportPanelState extends State<ExportPanel> {
             runSpacing: 8,
             children: [
               for (final f in ExportFormat.values)
-                SelectChip(label: vm.labelFor(f), selected: vm.format == f, onTap: () => vm.setFormat(f)),
+                SelectChip(label: st.labelFor(f), selected: st.format == f, onTap: () => cubit.setFormat(f)),
             ],
           ),
-          if (vm.format.isVideo) ...[
+          if (st.format.isVideo) ...[
             const SizedBox(height: 16),
             const Text('Chất lượng video', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
@@ -71,11 +72,11 @@ class _ExportPanelState extends State<ExportPanel> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final h in TrimViewModel.videoHeights)
+                for (final h in TrimState.videoHeights)
                   SelectChip(
-                    label: TrimViewModel.videoHeightLabel(h),
-                    selected: vm.videoHeight == h,
-                    onTap: () => vm.setVideoHeight(h),
+                    label: TrimState.videoHeightLabel(h),
+                    selected: st.videoHeight == h,
+                    onTap: () => cubit.setVideoHeight(h),
                   ),
               ],
             ),
@@ -83,29 +84,29 @@ class _ExportPanelState extends State<ExportPanel> {
           const SizedBox(height: 16),
           const Text('Lưu vào', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
-          FolderField(path: vm.saveDirectory, onChange: vm.changeDirectory, compact: true),
+          FolderField(path: st.saveDirectory, onChange: cubit.changeDirectory, compact: true),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(12)),
             child: Column(
               children: [
-                _summary('Đoạn', '${vm.startLabel} – ${vm.endLabel}'),
-                _summary('Độ dài', vm.lengthLabel),
-                _summary('Dung lượng ước tính', '~${vm.sizeLabel}'),
+                _summary('Đoạn', '${st.startLabel} – ${st.endLabel}'),
+                _summary('Độ dài', st.lengthLabel),
+                _summary('Dung lượng ước tính', '~${st.sizeLabel}'),
               ],
             ),
           ),
-          if (vm.validationError != null) ...[
+          if (st.validationError != null) ...[
             const SizedBox(height: 8),
-            Text(vm.validationError!, style: const TextStyle(fontSize: 13, color: AppColors.danger)),
+            Text(st.validationError!, style: const TextStyle(fontSize: 13, color: AppColors.danger)),
           ],
           const SizedBox(height: 16),
-          if (vm.exporting) ...[
+          if (st.exporting) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
-                value: vm.exportProgress,
+                value: st.exportProgress,
                 minHeight: 6,
                 backgroundColor: AppColors.track,
                 color: AppColors.accent,
@@ -113,7 +114,7 @@ class _ExportPanelState extends State<ExportPanel> {
             ),
             const SizedBox(height: 10),
           ],
-          if (vm.format.isVideo && !vm.exporting) ...[
+          if (st.format.isVideo && !st.exporting) ...[
             const Text(
               'Video sẽ được tải về rồi cắt, có thể mất vài phút tuỳ độ dài và chất lượng.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
@@ -121,23 +122,23 @@ class _ExportPanelState extends State<ExportPanel> {
             const SizedBox(height: 10),
           ],
           FilledButton.icon(
-            onPressed: vm.isReady && !vm.exporting && vm.validationError == null ? vm.exportNow : null,
+            onPressed: st.isReady && !st.exporting && st.validationError == null ? cubit.exportNow : null,
             icon: const Icon(Icons.download_rounded, size: 18),
             label: Text(
-              vm.exporting ? (vm.format.isVideo ? 'Đang tải & cắt video…' : 'Đang cắt…') : 'Cắt & tải về máy',
+              st.exporting ? (st.format.isVideo ? 'Đang tải & cắt video…' : 'Đang cắt…') : 'Cắt & tải về máy',
             ),
           ),
-          if (vm.lastExportPath != null) ...[
+          if (st.lastExportPath != null) ...[
             const SizedBox(height: 8),
             TextButton.icon(
-              onPressed: vm.openLastExport,
+              onPressed: cubit.openLastExport,
               icon: const Icon(Icons.play_circle_outline, size: 18),
               label: const Text('Mở file vừa xuất'),
             ),
           ],
           const SizedBox(height: 10),
           OutlinedButton(
-            onPressed: vm.exporting ? null : widget.onAddToQueue,
+            onPressed: st.exporting ? null : widget.onAddToQueue,
             style: OutlinedButton.styleFrom(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),

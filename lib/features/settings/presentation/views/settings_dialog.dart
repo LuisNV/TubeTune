@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -7,7 +7,7 @@ import '../../../../core/widgets/folder_field.dart';
 import '../../../../core/widgets/labeled_checkbox.dart';
 import '../../../../core/widgets/section_label.dart';
 import '../../../../core/widgets/select_chip.dart';
-import '../viewmodels/settings_view_model.dart';
+import '../cubit/settings_cubit.dart';
 import '../widgets/tool_path_field.dart';
 
 /// Hộp thoại Cài đặt: thư mục lưu, bitrate mặc định, đường dẫn công cụ.
@@ -22,8 +22,8 @@ class SettingsDialog extends StatefulWidget {
   static Future<void> show(BuildContext context, {Widget Function(VoidCallback)? toolsPanel}) =>
       showDialog<void>(
         context: context,
-        builder: (_) => ChangeNotifierProvider.value(
-          value: context.read<SettingsViewModel>(),
+        builder: (_) => BlocProvider.value(
+          value: context.read<SettingsCubit>(),
           child: SettingsDialog(toolsPanel: toolsPanel),
         ),
       );
@@ -39,20 +39,20 @@ class _SettingsDialogState extends State<SettingsDialog> {
   @override
   void initState() {
     super.initState();
-    final vm = context.read<SettingsViewModel>();
+    final cubit = context.read<SettingsCubit>();
     // Giá trị mặc định hiển thị dạng gợi ý mờ thay vì chữ trong ô.
     String shown(String v, String def) => v == def ? '' : v;
-    _ytDlp = TextEditingController(text: shown(vm.settings.ytDlpPath, 'yt-dlp'));
-    _ffmpeg = TextEditingController(text: shown(vm.settings.ffmpegPath, 'ffmpeg'));
+    _ytDlp = TextEditingController(text: shown(cubit.state.settings.ytDlpPath, 'yt-dlp'));
+    _ffmpeg = TextEditingController(text: shown(cubit.state.settings.ffmpegPath, 'ffmpeg'));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      vm.detectBrowsers();
-      vm.loadVersion();
-      vm.checkTools();
+      cubit.detectBrowsers();
+      cubit.loadVersion();
+      cubit.checkTools();
     });
   }
 
   Future<void> _browse(TextEditingController controller) async {
-    final path = await context.read<SettingsViewModel>().pickExecutable();
+    final path = await context.read<SettingsCubit>().pickExecutable();
     if (path != null) controller.text = path;
   }
 
@@ -65,8 +65,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<SettingsViewModel>();
-    final s = vm.settings;
+    final cubit = context.read<SettingsCubit>();
+    final st = context.watch<SettingsCubit>().state;
+    final s = st.settings;
     return Dialog(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
@@ -93,7 +94,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
               const SizedBox(height: 16),
               const SectionLabel('Thư mục lưu mặc định'),
               const SizedBox(height: 8),
-              FolderField(path: s.saveDirectory, onChange: vm.changeSaveDirectory),
+              FolderField(path: s.saveDirectory, onChange: cubit.changeSaveDirectory),
               const SizedBox(height: 16),
               const SectionLabel('Chất lượng mặc định'),
               const SizedBox(height: 8),
@@ -105,7 +106,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     SelectChip(
                       label: '$k kbps',
                       selected: s.defaultBitrateKbps == k,
-                      onTap: () => vm.setDefaultBitrate(k),
+                      onTap: () => cubit.setDefaultBitrate(k),
                     ),
                 ],
               ),
@@ -113,7 +114,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
               LabeledCheckbox(
                 value: s.embedMetadata,
                 label: 'Gắn ảnh bìa và thông tin bài vào file',
-                onChanged: vm.setEmbedMetadata,
+                onChanged: cubit.setEmbedMetadata,
               ),
               const Divider(height: 32),
               const SectionLabel('Dùng đăng nhập YouTube từ trình duyệt'),
@@ -129,12 +130,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final e in vm.browserOptions)
+                  for (final e in st.browserOptions)
                     SelectChip(
-                      label: vm.isBrowserInstalled(e.key) ? e.value : '${e.value} (không thấy trên máy)',
+                      label: st.isBrowserInstalled(e.key) ? e.value : '${e.value} (không thấy trên máy)',
                       selected: s.cookiesFromBrowser == e.key,
-                      muted: !vm.isBrowserInstalled(e.key),
-                      onTap: () => vm.setCookiesBrowser(e.key),
+                      muted: !st.isBrowserInstalled(e.key),
+                      onTap: () => cubit.setCookiesBrowser(e.key),
                     ),
                 ],
               ),
@@ -148,15 +149,15 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
               const SizedBox(height: 12),
               if (widget.toolsPanel != null) ...[
-                widget.toolsPanel!(vm.checkTools),
+                widget.toolsPanel!(cubit.checkTools),
                 const SizedBox(height: 14),
               ],
               ToolPathField(
                 label: 'yt-dlp',
                 controller: _ytDlp,
                 hint: 'yt-dlp (tự tìm trong máy)',
-                status: vm.toolStatus('yt-dlp'),
-                checking: vm.checking,
+                status: st.toolStatus('yt-dlp'),
+                checking: st.checking,
                 onBrowse: () => _browse(_ytDlp),
               ),
               const SizedBox(height: 14),
@@ -164,11 +165,11 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 label: 'ffmpeg',
                 controller: _ffmpeg,
                 hint: 'ffmpeg (tự tìm trong máy)',
-                status: vm.toolStatus('ffmpeg'),
-                checking: vm.checking,
+                status: st.toolStatus('ffmpeg'),
+                checking: st.checking,
                 onBrowse: () => _browse(_ffmpeg),
               ),
-              if (vm.checking) ...[
+              if (st.checking) ...[
                 const SizedBox(height: 12),
                 const LinearProgressIndicator(
                   minHeight: 3,
@@ -176,22 +177,22 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   color: AppColors.accent,
                 ),
               ],
-              if (vm.error != null) ...[
+              if (st.error != null) ...[
                 const SizedBox(height: 8),
-                Text(vm.error!, style: const TextStyle(color: AppColors.danger, fontSize: 13)),
+                Text(st.error!, style: const TextStyle(color: AppColors.danger, fontSize: 13)),
               ],
               const SizedBox(height: 20),
               Row(
                 children: [
                   Expanded(
                     child: Text(
-                      vm.version.isEmpty ? '' : 'TubeTune phiên bản ${vm.version}',
+                      st.version.isEmpty ? '' : 'TubeTune phiên bản ${st.version}',
                       style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
                     ),
                   ),
                   FilledButton(
                     style: FilledButton.styleFrom(minimumSize: const Size(140, 44)),
-                    onPressed: () => vm.saveToolPaths(ytDlp: _ytDlp.text, ffmpeg: _ffmpeg.text),
+                    onPressed: () => cubit.saveToolPaths(ytDlp: _ytDlp.text, ffmpeg: _ffmpeg.text),
                     child: const Text('Lưu & kiểm tra'),
                   ),
                 ],

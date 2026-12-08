@@ -1,11 +1,11 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 import '../core/navigation/routes.dart';
 import '../core/theme/app_theme.dart';
-import '../features/download/presentation/viewmodels/download_queue_view_model.dart';
-import '../features/settings/presentation/viewmodels/settings_view_model.dart';
-import '../features/tools/presentation/viewmodels/tools_view_model.dart';
+import '../features/download/presentation/cubit/download_queue_cubit.dart';
+import '../features/settings/presentation/cubit/settings_cubit.dart';
+import '../features/tools/presentation/cubit/tools_cubit.dart';
 import 'app_router.dart';
 import 'di.dart';
 
@@ -14,12 +14,13 @@ class TubeTuneApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ViewModel sống suốt vòng đời ứng dụng (dùng ở nhiều màn hình).
-    return MultiProvider(
+    // Cubit sống suốt vòng đời ứng dụng (dùng ở nhiều màn hình). Dùng `.value`
+    // vì get_it giữ chúng; BlocProvider sẽ không tự đóng.
+    return MultiBlocProvider(
       providers: [
-        ChangeNotifierProvider.value(value: sl<SettingsViewModel>()),
-        ChangeNotifierProvider.value(value: sl<DownloadQueueViewModel>()),
-        ChangeNotifierProvider.value(value: sl<ToolsViewModel>()),
+        BlocProvider.value(value: sl<SettingsCubit>()),
+        BlocProvider.value(value: sl<DownloadQueueCubit>()),
+        BlocProvider.value(value: sl<ToolsCubit>()),
       ],
       child: MaterialApp(
         title: 'TubeTune',

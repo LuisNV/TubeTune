@@ -10,7 +10,7 @@ import '../features/download/domain/usecases/watch_completed_downloads.dart';
 import '../features/history/domain/entities/history_entry.dart';
 import '../features/history/domain/usecases/history_usecases.dart';
 import '../features/settings/domain/usecases/get_settings.dart';
-import '../features/tools/presentation/viewmodels/tools_view_model.dart';
+import '../features/tools/presentation/cubit/tools_cubit.dart';
 import '../features/trim/domain/repositories/trim_repository.dart';
 import 'di.dart';
 
@@ -30,7 +30,7 @@ Future<void> bootstrap() async {
   await sl<GetSettings>()(const NoParams());
 
   // Thiếu công cụ thì tự tải nền, thanh báo ở màn hình chính hiện tiến độ.
-  unawaited(sl<ToolsViewModel>().ensureInstalled());
+  unawaited(sl<ToolsCubit>().ensureInstalled());
 
   final addHistory = sl<AddHistoryEntry>();
 

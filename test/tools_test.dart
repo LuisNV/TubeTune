@@ -7,7 +7,7 @@ import 'package:tubetune/features/tools/data/datasources/tool_sources.dart';
 import 'package:tubetune/features/tools/domain/entities/managed_tool.dart';
 import 'package:tubetune/features/tools/domain/repositories/tools_repository.dart';
 import 'package:tubetune/features/tools/domain/usecases/tools_usecases.dart';
-import 'package:tubetune/features/tools/presentation/viewmodels/tools_view_model.dart';
+import 'package:tubetune/features/tools/presentation/cubit/tools_cubit.dart';
 
 class _FakeRepo implements ToolsRepository {
   Set<ManagedTool> missing = {ManagedTool.ffmpeg};
@@ -70,18 +70,18 @@ void main() {
 
   test('ensureInstalled tự cài công cụ còn thiếu', () async {
     final repo = _FakeRepo();
-    final vm = ToolsViewModel(getMissing: GetMissingTools(repo), install: InstallTools(repo));
-    await vm.ensureInstalled();
+    final cubit = ToolsCubit(getMissing: GetMissingTools(repo), install: InstallTools(repo));
+    await cubit.ensureInstalled();
     expect(repo.installed, [ManagedTool.ffmpeg]);
-    expect(vm.ready, isTrue);
-    expect(vm.notice, contains('ffmpeg'));
+    expect(cubit.state.ready, isTrue);
+    expect(cubit.state.notice, contains('ffmpeg'));
   });
 
   test('không thiếu thì không tải gì', () async {
     final repo = _FakeRepo()..missing = {};
-    final vm = ToolsViewModel(getMissing: GetMissingTools(repo), install: InstallTools(repo));
-    await vm.ensureInstalled();
+    final cubit = ToolsCubit(getMissing: GetMissingTools(repo), install: InstallTools(repo));
+    await cubit.ensureInstalled();
     expect(repo.installed, isEmpty);
-    expect(vm.ready, isTrue);
+    expect(cubit.state.ready, isTrue);
   });
 }

@@ -1,19 +1,20 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 import '../core/navigation/routes.dart';
-import '../features/download/presentation/viewmodels/download_options_view_model.dart';
-import '../features/history/presentation/viewmodels/history_view_model.dart';
+import '../features/download/presentation/cubit/download_options_cubit.dart';
+import '../features/history/presentation/cubit/history_cubit.dart';
 import '../features/history/presentation/views/history_page.dart';
-import '../features/home/presentation/viewmodels/home_view_model.dart';
+import '../features/home/presentation/cubit/home_cubit.dart';
 import '../features/home/presentation/views/home_page.dart';
 import '../features/trim/domain/entities/trim_source.dart';
-import '../features/trim/presentation/viewmodels/trim_view_model.dart';
+import '../features/trim/presentation/cubit/trim_cubit.dart';
 import '../features/trim/presentation/views/trim_page.dart';
-import '../features/video_info/presentation/viewmodels/video_info_view_model.dart';
+import '../features/video_info/presentation/cubit/video_info_cubit.dart';
 import 'di.dart';
 
-/// Ánh xạ route → màn hình, kèm ViewModel có vòng đời theo màn hình.
+/// Ánh xạ route → màn hình, kèm Cubit có vòng đời theo màn hình
+/// (BlocProvider tạo khi vào và tự `close` khi rời màn hình).
 abstract final class AppRouter {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -21,16 +22,15 @@ abstract final class AppRouter {
         final source = settings.arguments! as TrimSource;
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) => ChangeNotifierProvider(
-            create: (_) => sl<TrimViewModel>(param1: source),
+          builder: (_) => BlocProvider(
+            create: (_) => sl<TrimCubit>(param1: source),
             child: const TrimPage(),
           ),
         );
       case Routes.history:
         return MaterialPageRoute(
           settings: settings,
-          builder: (_) =>
-              ChangeNotifierProvider(create: (_) => sl<HistoryViewModel>(), child: const HistoryPage()),
+          builder: (_) => BlocProvider(create: (_) => sl<HistoryCubit>(), child: const HistoryPage()),
         );
       case Routes.home:
       default:
@@ -44,15 +44,13 @@ class _HomeRoute extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
+    return MultiBlocProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => sl<VideoInfoViewModel>()),
-        ChangeNotifierProvider(create: (_) => sl<DownloadOptionsViewModel>()),
-        ChangeNotifierProvider(
-          create: (c) => sl<HomeViewModel>(
-            param1: c.read<VideoInfoViewModel>(),
-            param2: c.read<DownloadOptionsViewModel>(),
-          ),
+        BlocProvider(create: (_) => sl<VideoInfoCubit>()),
+        BlocProvider(create: (_) => sl<DownloadOptionsCubit>()),
+        BlocProvider(
+          create: (c) =>
+              sl<HomeCubit>(param1: c.read<VideoInfoCubit>(), param2: c.read<DownloadOptionsCubit>()),
         ),
       ],
       child: const HomePage(),

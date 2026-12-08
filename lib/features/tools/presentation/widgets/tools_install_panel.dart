@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../viewmodels/tools_view_model.dart';
+import '../cubit/tools_cubit.dart';
 
 /// Khối trong Cài đặt: tải hoặc cập nhật yt-dlp/ffmpeg do app quản lý.
 class ToolsInstallPanel extends StatelessWidget {
@@ -13,8 +13,9 @@ class ToolsInstallPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<ToolsViewModel>();
-    final missing = vm.missing.isNotEmpty;
+    final cubit = context.read<ToolsCubit>();
+    final st = context.watch<ToolsCubit>().state;
+    final missing = st.missing.isNotEmpty;
 
     Future<void> run(Future<bool> Function() action) async {
       await action();
@@ -41,37 +42,40 @@ class ToolsInstallPanel extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                 ),
               ),
-              if (!vm.installing) ...[
-                OutlinedButton(onPressed: () => run(vm.updateYtDlp), child: const Text('Cập nhật yt-dlp')),
+              if (!st.installing) ...[
+                OutlinedButton(onPressed: () => run(cubit.updateYtDlp), child: const Text('Cập nhật yt-dlp')),
                 if (missing) ...[
                   const SizedBox(width: 8),
-                  FilledButton(onPressed: () => run(vm.installMissing), child: const Text('Cài còn thiếu')),
+                  FilledButton(
+                    onPressed: () => run(cubit.installMissing),
+                    child: const Text('Cài còn thiếu'),
+                  ),
                 ],
               ],
             ],
           ),
           const SizedBox(height: 6),
           Text(
-            vm.installing
-                ? vm.progressLabel
+            st.installing
+                ? st.progressLabel
                 : 'Không cần Homebrew hay cài tay: app tải bản chính thức về thư mục riêng của nó '
                       'và ưu tiên dùng bản đó. Khi YouTube lỗi, hãy thử "Cập nhật yt-dlp" trước.',
             style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
           ),
-          if (vm.installing) ...[
+          if (st.installing) ...[
             const SizedBox(height: 10),
             LinearProgressIndicator(
-              value: vm.progress?.fraction,
+              value: st.progress?.fraction,
               minHeight: 4,
               backgroundColor: AppColors.track,
               color: AppColors.accent,
             ),
           ],
-          if (!vm.installing && (vm.error ?? vm.notice) != null) ...[
+          if (!st.installing && (st.error ?? st.notice) != null) ...[
             const SizedBox(height: 8),
             Text(
-              vm.error ?? vm.notice!,
-              style: TextStyle(fontSize: 13, color: vm.error != null ? AppColors.danger : AppColors.success),
+              st.error ?? st.notice!,
+              style: TextStyle(fontSize: 13, color: st.error != null ? AppColors.danger : AppColors.success),
             ),
           ],
         ],

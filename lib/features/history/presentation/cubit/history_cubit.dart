@@ -1,13 +1,16 @@
 import 'dart:async';
 
-import '../../../../core/presentation/base_view_model.dart';
+import '../../../../core/presentation/safe_cubit.dart';
+import '../../../../core/presentation/ui_message.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/history_entry.dart';
 import '../../domain/usecases/history_usecases.dart';
 
-class HistoryViewModel extends BaseViewModel {
-  HistoryViewModel({
+part 'history_state.dart';
+
+class HistoryCubit extends SafeCubit<HistoryState> {
+  HistoryCubit({
     required GetHistory getHistory,
     required WatchHistory watchHistory,
     required RemoveHistoryEntry removeEntry,
@@ -20,11 +23,9 @@ class HistoryViewModel extends BaseViewModel {
        _clear = clearHistory,
        _open = openFile,
        _reveal = revealFile,
-       _exists = fileExists {
-    _sub = watchHistory(const NoParams()).listen((list) {
-      _entries = list;
-      notify();
-    });
+       _exists = fileExists,
+       super(const HistoryState()) {
+    _sub = watchHistory(const NoParams()).listen((list) => safeEmit(state.copyWith(all: list)));
   }
 
   final GetHistory _getHistory;
@@ -35,30 +36,12 @@ class HistoryViewModel extends BaseViewModel {
   final CheckHistoryFileExists _exists;
   late final StreamSubscription<List<HistoryEntry>> _sub;
 
-  List<HistoryEntry> _entries = const [];
-  String _query = '';
-
-  List<HistoryEntry> get entries {
-    if (_query.isEmpty) return _entries;
-    final q = _query.toLowerCase();
-    return _entries.where((e) => e.title.toLowerCase().contains(q)).toList();
-  }
-
-  bool get isEmpty => _entries.isEmpty;
-
-  String? _message;
-  String? get message => _message;
-  void consumeMessage() => _message = null;
-
   Future<void> load() async {
-    _entries = (await _getHistory(const NoParams())).valueOrNull ?? const [];
-    notify();
+    final list = (await _getHistory(const NoParams())).valueOrNull ?? const <HistoryEntry>[];
+    safeEmit(state.copyWith(all: list));
   }
 
-  void search(String q) {
-    _query = q.trim();
-    notify();
-  }
+  void search(String q) => safeEmit(state.copyWith(query: q.trim()));
 
   bool fileExists(HistoryEntry e) => _exists(e.filePath);
 
@@ -68,17 +51,13 @@ class HistoryViewModel extends BaseViewModel {
   Future<void> clear() => _report(_clear(const NoParams()));
 
   Future<void> _report(Future<Result<Unit>> action) async {
-    final r = await action;
-    final msg = r.failureOrNull?.message;
-    if (msg != null) {
-      _message = msg;
-      notify();
-    }
+    final msg = (await action).failureOrNull?.message;
+    if (msg != null) safeEmit(state.copyWith(message: UiMessage(msg)));
   }
 
   @override
-  void dispose() {
+  Future<void> close() {
     _sub.cancel();
-    super.dispose();
+    return super.close();
   }
 }

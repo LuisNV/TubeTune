@@ -16,16 +16,16 @@ import '../features/download/domain/usecases/manage_download.dart';
 import '../features/download/domain/usecases/open_downloaded_file.dart';
 import '../features/download/domain/usecases/watch_completed_downloads.dart';
 import '../features/download/domain/usecases/watch_download_queue.dart';
-import '../features/download/presentation/viewmodels/download_options_view_model.dart';
-import '../features/download/presentation/viewmodels/download_queue_view_model.dart';
+import '../features/download/presentation/cubit/download_options_cubit.dart';
+import '../features/download/presentation/cubit/download_queue_cubit.dart';
 // history
 import '../features/history/data/datasources/history_local_data_source.dart';
 import '../features/history/data/repositories/history_repository_impl.dart';
 import '../features/history/domain/repositories/history_repository.dart';
 import '../features/history/domain/usecases/history_usecases.dart';
-import '../features/history/presentation/viewmodels/history_view_model.dart';
+import '../features/history/presentation/cubit/history_cubit.dart';
 // home
-import '../features/home/presentation/viewmodels/home_view_model.dart';
+import '../features/home/presentation/cubit/home_cubit.dart';
 // settings
 import '../features/settings/data/datasources/app_info_data_source.dart';
 import '../features/settings/data/datasources/browser_detection_data_source.dart';
@@ -42,13 +42,13 @@ import '../features/settings/domain/usecases/get_settings.dart';
 import '../features/settings/domain/usecases/pick_save_directory.dart';
 import '../features/settings/domain/usecases/update_settings.dart';
 import '../features/settings/domain/usecases/watch_settings.dart';
-import '../features/settings/presentation/viewmodels/settings_view_model.dart';
+import '../features/settings/presentation/cubit/settings_cubit.dart';
 // tools
 import '../features/tools/data/datasources/tool_installer_data_source.dart';
 import '../features/tools/data/repositories/tools_repository_impl.dart';
 import '../features/tools/domain/repositories/tools_repository.dart';
 import '../features/tools/domain/usecases/tools_usecases.dart';
-import '../features/tools/presentation/viewmodels/tools_view_model.dart';
+import '../features/tools/presentation/cubit/tools_cubit.dart';
 // trim
 import '../features/trim/data/datasources/audio_preview_data_source.dart';
 import '../features/trim/data/datasources/trim_audio_data_source.dart';
@@ -60,13 +60,13 @@ import '../features/trim/domain/usecases/load_waveform.dart';
 import '../features/trim/domain/usecases/open_exported_file.dart';
 import '../features/trim/domain/usecases/prepare_trim_audio.dart';
 import '../features/trim/domain/usecases/preview_playback.dart';
-import '../features/trim/presentation/viewmodels/trim_view_model.dart';
+import '../features/trim/presentation/cubit/trim_cubit.dart';
 // video_info
 import '../features/video_info/data/datasources/video_info_remote_data_source.dart';
 import '../features/video_info/data/repositories/video_info_repository_impl.dart';
 import '../features/video_info/domain/repositories/video_info_repository.dart';
 import '../features/video_info/domain/usecases/fetch_video_info.dart';
-import '../features/video_info/presentation/viewmodels/video_info_view_model.dart';
+import '../features/video_info/presentation/cubit/video_info_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -113,7 +113,7 @@ void _settings() {
     ..registerLazySingleton(() => GetAppVersion(sl()))
     ..registerLazySingleton(() => PickExecutable(sl()))
     ..registerLazySingleton(
-      () => SettingsViewModel(
+      () => SettingsCubit(
         getSettings: sl(),
         watchSettings: sl(),
         updateSettings: sl(),
@@ -133,7 +133,7 @@ void _tools() {
     ..registerLazySingleton<ToolsRepository>(() => ToolsRepositoryImpl(sl(), sl(), sl()))
     ..registerLazySingleton(() => GetMissingTools(sl()))
     ..registerLazySingleton(() => InstallTools(sl()))
-    ..registerLazySingleton(() => ToolsViewModel(getMissing: sl(), install: sl()));
+    ..registerLazySingleton(() => ToolsCubit(getMissing: sl(), install: sl()));
 }
 
 void _videoInfo() {
@@ -141,7 +141,7 @@ void _videoInfo() {
     ..registerLazySingleton<VideoInfoRemoteDataSource>(() => VideoInfoRemoteDataSourceImpl(sl()))
     ..registerLazySingleton<VideoInfoRepository>(() => VideoInfoRepositoryImpl(sl()))
     ..registerLazySingleton(() => FetchVideoInfo(sl()))
-    ..registerFactory(() => VideoInfoViewModel(sl()));
+    ..registerFactory(() => VideoInfoCubit(sl()));
 }
 
 void _download() {
@@ -155,9 +155,9 @@ void _download() {
     ..registerLazySingleton(() => ClearFinishedDownloads(sl()))
     ..registerLazySingleton(() => OpenDownloadedFile(sl()))
     ..registerLazySingleton(() => RevealDownloadedFile(sl()))
-    ..registerFactory(() => DownloadOptionsViewModel())
+    ..registerFactory(() => DownloadOptionsCubit())
     ..registerLazySingleton(
-      () => DownloadQueueViewModel(
+      () => DownloadQueueCubit(
         watchQueue: sl(),
         manageDownload: sl(),
         clearFinished: sl(),
@@ -178,8 +178,8 @@ void _trim() {
     ..registerLazySingleton(() => ExportClip(sl()))
     ..registerLazySingleton(() => OpenExportedFile(sl()))
     ..registerFactory(() => PreviewPlayback(sl()))
-    ..registerFactoryParam<TrimViewModel, TrimSource, void>(
-      (source, _) => TrimViewModel(
+    ..registerFactoryParam<TrimCubit, TrimSource, void>(
+      (source, _) => TrimCubit(
         source: source,
         prepare: sl(),
         loadWaveform: sl(),
@@ -204,7 +204,7 @@ void _history() {
     ..registerLazySingleton(() => ClearHistory(sl()))
     ..registerLazySingleton(() => CheckHistoryFileExists(sl()))
     ..registerFactory(
-      () => HistoryViewModel(
+      () => HistoryCubit(
         getHistory: sl(),
         watchHistory: sl(),
         removeEntry: sl(),
@@ -217,8 +217,8 @@ void _history() {
 }
 
 void _home() {
-  sl.registerFactoryParam<HomeViewModel, VideoInfoViewModel, DownloadOptionsViewModel>(
-    (video, options) => HomeViewModel(
+  sl.registerFactoryParam<HomeCubit, VideoInfoCubit, DownloadOptionsCubit>(
+    (video, options) => HomeCubit(
       video: video,
       options: options,
       enqueue: sl(),
