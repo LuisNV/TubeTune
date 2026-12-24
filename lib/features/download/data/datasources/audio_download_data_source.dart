@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -56,26 +57,28 @@ class AudioDownloadDataSourceImpl implements AudioDownloadDataSource {
         return job.result;
       }
 
-      // Có đoạn cắt: tải bản gốc vào thư mục tạm rồi cắt bằng ffmpeg.
-      final tmpDir = Directory(p.join((await getTemporaryDirectory()).path, 'tubetune', 'dl'));
-      await tmpDir.create(recursive: true);
-      final stamp = DateTime.now().microsecondsSinceEpoch;
-      final job = await _ytDlp.start(request.url, [
-        if (request.isVideo)
-          ...mp4FormatArgs(request.videoHeight)
-        else ...[
-          '-f',
-          'bestaudio[ext=m4a]/bestaudio/best',
-        ],
-        '-o',
-        _escape(p.join(tmpDir.path, '$stamp.%(ext)s')),
-      ], streams: request.isVideo ? 2 : 1);
-      cancelCurrent = job.cancel;
-      if (cancelled) job.cancel();
+      // Có đoạn cắt: tải bản gốc vào thư mục tạm rồi cắt bằng ffmpeg. Nhiều đoạn của
+      // cùng một video (vd. tách theo phân cảnh) dùng chung một bản tải gốc.
       // Video mã hoá lại lâu hơn nên dành nhiều phần tiến độ hơn cho bước cắt.
       final dlShare = request.isVideo ? 0.6 : 0.8;
-      job.progress.listen((e) => onProgress((e.percent ?? 0) * dlShare, false));
-      final source = await job.result;
+      final key = _sourceKey(request);
+      final shared = await _acquireSource(key, request);
+      var released = false;
+      void release({bool cancel = false}) {
+        if (released) return;
+        released = true;
+        _releaseSource(key, shared, cancel: cancel);
+      }
+
+      cancelCurrent = () => release(cancel: true);
+      if (cancelled) release(cancel: true);
+      final sub = shared.progress.listen((pc) => onProgress(pc * dlShare, false));
+      final String source;
+      try {
+        source = await shared.future;
+      } finally {
+        await sub.cancel();
+      }
       if (cancelled) throw const ProcessCancelledException();
 
       try {
@@ -108,13 +111,98 @@ class AudioDownloadDataSourceImpl implements AudioDownloadDataSource {
         );
         return target;
       } finally {
-        File(source).delete().ignore();
+        release();
       }
     }
 
     return DownloadHandle(run(), () {
       cancelled = true;
       cancelCurrent?.call();
+    });
+  }
+
+  // ---- bản tải gốc dùng chung cho các đoạn cắt ------------------------------
+
+  final _sources = <String, _SharedSource>{};
+
+  /// Giữ bản gốc thêm một lúc sau khi đoạn cuối dùng xong, phòng khi người dùng cắt tiếp.
+  static const _keepSource = Duration(minutes: 10);
+
+  static String _sourceKey(DownloadRequest r) =>
+      '${r.url}|${r.isVideo ? 'v${r.videoHeight ?? 'best'}' : 'a'}';
+
+  Future<_SharedSource> _acquireSource(String key, DownloadRequest request) async {
+    final existing = _sources[key];
+    if (existing != null && !existing.failed && (!existing.done || File(existing.path ?? '').existsSync())) {
+      existing
+        ..users += 1
+        ..expiry?.cancel();
+      return existing;
+    }
+
+    final tmpDir = Directory(p.join((await getTemporaryDirectory()).path, 'tubetune', 'dl'));
+    await tmpDir.create(recursive: true);
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final progress = StreamController<double>.broadcast();
+    late final _SharedSource entry;
+    Future<String> download() async {
+      final job = await _ytDlp.start(request.url, [
+        if (request.isVideo)
+          ...mp4FormatArgs(request.videoHeight)
+        else ...[
+          '-f',
+          'bestaudio[ext=m4a]/bestaudio/best',
+        ],
+        '-o',
+        _escape(p.join(tmpDir.path, '$stamp.%(ext)s')),
+      ], streams: request.isVideo ? 2 : 1);
+      entry.cancel = job.cancel;
+      if (entry.users == 0) job.cancel();
+      final sub = job.progress.listen((e) => progress.add(e.percent ?? 0));
+      try {
+        return await job.result;
+      } finally {
+        await sub.cancel();
+        await progress.close();
+      }
+    }
+
+    entry = _SharedSource(progress.stream)..users = 1;
+    entry.future = download().then(
+      (path) {
+        entry
+          ..done = true
+          ..path = path;
+        return path;
+      },
+      onError: (Object e) {
+        entry.failed = true;
+        if (identical(_sources[key], entry)) _sources.remove(key);
+        throw e;
+      },
+    );
+    // Mọi đoạn có thể đã huỷ trước khi tải xong: không để lỗi huỷ thành lỗi chưa xử lý.
+    entry.future.ignore();
+    _sources[key] = entry;
+    return entry;
+  }
+
+  void _releaseSource(String key, _SharedSource entry, {bool cancel = false}) {
+    entry.users -= 1;
+    if (entry.users > 0) return;
+    if (!entry.done) {
+      // Không còn ai chờ bản đang tải: huỷ luôn.
+      if (cancel) {
+        entry.cancel?.call();
+        if (identical(_sources[key], entry)) _sources.remove(key);
+      }
+      return;
+    }
+    entry.expiry = Timer(_keepSource, () {
+      if (entry.users > 0) return;
+      if (identical(_sources[key], entry)) _sources.remove(key);
+      final path = entry.path;
+      if (path != null) File(path).delete().ignore();
     });
   }
 
@@ -152,4 +240,21 @@ class AudioDownloadDataSourceImpl implements AudioDownloadDataSource {
     }
     return candidate;
   }
+}
+
+/// Một bản tải gốc đang tải hoặc đã tải xong, dùng chung cho nhiều đoạn cắt.
+class _SharedSource {
+  _SharedSource(this.progress);
+
+  /// Tiến độ tải (0..1).
+  final Stream<double> progress;
+  late final Future<String> future;
+  void Function()? cancel;
+
+  /// Số đoạn cắt đang dùng bản này.
+  int users = 0;
+  bool done = false;
+  bool failed = false;
+  String? path;
+  Timer? expiry;
 }

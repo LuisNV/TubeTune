@@ -114,6 +114,19 @@ flutter analyze
 flutter test
 ```
 
+## Tách theo phân cảnh
+
+Video có phân cảnh (chapters, do người đăng ghi mốc thời gian trong mô tả hoặc YouTube tự tạo)
+được yt-dlp trả về trong `chapters`:
+
+- **Màn hình chính** hiện thẻ *Phân cảnh*: tick chọn rồi **Tải N phân cảnh**. Mỗi phân cảnh thành
+  một file `01 - <tên phân cảnh>.<mp3|mp4>`, lưu chung thư mục `<thư mục lưu>/<tên video>/`.
+- Tầng data **chỉ tải video gốc một lần** (`_SharedSource` trong `AudioDownloadDataSourceImpl`), các
+  phân cảnh cắt từ bản đó; bản gốc được giữ thêm 10 phút rồi xoá.
+- Nút kéo ở mỗi phân cảnh mở **Cắt đoạn** với đúng phân cảnh đó; trong Cắt đoạn có hàng nút phân cảnh
+  để chọn nhanh rồi tinh chỉnh.
+- Video không có phân cảnh thì thẻ không hiện.
+
 ## Công cụ tự tải (yt-dlp, ffmpeg)
 
 Feature `tools` tải bản chính thức về `<Application Support>/bin` của app:

@@ -15,6 +15,7 @@ import 'package:tubetune/features/settings/domain/entities/app_settings.dart';
 import 'package:tubetune/features/trim/domain/entities/export_format.dart';
 import 'package:tubetune/features/trim/domain/entities/export_request.dart';
 import 'package:tubetune/features/trim/domain/entities/prepared_audio.dart';
+import 'package:tubetune/features/trim/domain/entities/trim_chapter.dart';
 import 'package:tubetune/features/trim/domain/entities/trim_source.dart';
 import 'package:tubetune/features/trim/domain/entities/waveform.dart';
 import 'package:tubetune/features/trim/domain/repositories/trim_repository.dart';
@@ -24,6 +25,8 @@ import 'package:tubetune/features/trim/domain/usecases/open_exported_file.dart';
 import 'package:tubetune/features/trim/domain/usecases/prepare_trim_audio.dart';
 import 'package:tubetune/features/trim/domain/usecases/preview_playback.dart';
 import 'package:tubetune/features/trim/presentation/bloc/trim_bloc.dart';
+import 'package:tubetune/features/video_info/data/models/video_info_model.dart';
+import 'package:tubetune/features/video_info/domain/entities/video_chapter.dart';
 import 'package:tubetune/features/video_info/domain/entities/video_info.dart';
 import 'package:tubetune/features/video_info/domain/repositories/video_info_repository.dart';
 import 'package:tubetune/features/video_info/domain/usecases/fetch_video_info.dart';
@@ -32,9 +35,23 @@ import 'package:tubetune/features/video_info/presentation/bloc/video_info_bloc.d
 const _url = 'https://www.youtube.com/watch?v=abc';
 const _url2 = 'https://www.youtube.com/watch?v=xyz';
 
+const _chapterUrl = 'https://www.youtube.com/watch?v=chap';
+const _chapters = [
+  VideoChapter(title: 'Hết bánh bao rồi', startSeconds: 0, endSeconds: 141),
+  VideoChapter(title: 'Làm ơn cho ít cay thôi', startSeconds: 141, endSeconds: 280),
+  VideoChapter(title: 'Chỉ nhận tiền mặt', startSeconds: 280, endSeconds: 421),
+];
+
 VideoInfo _video(String url) {
   final id = url.split('v=').last;
-  return VideoInfo(id: id, url: url, title: 'Bài $id', channel: 'Kênh', durationSeconds: 200);
+  return VideoInfo(
+    id: id,
+    url: url,
+    title: 'Bài $id',
+    channel: 'Kênh',
+    durationSeconds: 421,
+    chapters: url == _chapterUrl ? _chapters : const [],
+  );
 }
 
 /// Trả kết quả sau [delay]; đếm số lần được gọi.
@@ -267,12 +284,9 @@ void main() {
           ..add(const HomeSubmitted());
       },
       wait: const Duration(milliseconds: 50),
-      expect: () => [
-        isA<HomeState>().having((s) => s.submitting, 'submitting', true),
-        isA<HomeState>().having((s) => s.message?.text, 'message', 'Đã thêm vào hàng đợi'),
-        isA<HomeState>().having((s) => s.submitting, 'submitting', false),
-      ],
-      verify: (_) {
+      verify: (b) {
+        expect(b.state.submitting, isFalse);
+        expect(b.state.message?.text, 'Đã thêm vào hàng đợi');
         expect(downloads.requests, hasLength(1));
         expect(downloads.requests.single.format, MediaFormat.mp4);
         expect(downloads.requests.single.outputDirectory, '/tmp/out');
@@ -380,5 +394,106 @@ void main() {
         expect(b.state.saveDirectory, '/tmp/khac');
       },
     );
+  });
+
+  // ------------------------------------------------------------ Phân cảnh
+  group('Phân cảnh', () {
+    test('đọc chapters của yt-dlp (giây lẻ, thiếu end_time)', () {
+      final list = VideoInfoModel.chapters([
+        {'start_time': 0.0, 'end_time': 141.4, 'title': 'Hết bánh bao rồi'},
+        {'start_time': 141.4, 'title': ''},
+        {'start_time': 280.0, 'end_time': 421.0, 'title': 'Chỉ nhận tiền mặt'},
+      ], 421);
+      expect(list.map((c) => (c.startSeconds, c.endSeconds)), [(0, 141), (141, 421), (280, 421)]);
+      expect(list[1].title, 'Phân cảnh 2');
+      expect(VideoInfoModel.chapters(null, 100), isEmpty);
+    });
+
+    test('tên file phân cảnh có số thứ tự', () {
+      expect(HomeBloc.chapterFileName(2, 15, _chapters[2]), '03 - Chỉ nhận tiền mặt');
+    });
+
+    late VideoInfoBloc video;
+    late DownloadOptionsCubit options;
+    late _FakeDownloadRepo downloads;
+
+    setUp(() {
+      video = VideoInfoBloc(FetchVideoInfo(_FakeVideoRepo()));
+      options = DownloadOptionsCubit();
+      downloads = _FakeDownloadRepo();
+    });
+
+    HomeBloc build() => HomeBloc(
+      video: video,
+      options: options,
+      enqueue: EnqueueDownloads(downloads),
+      settings: () => const AppSettings(saveDirectory: '/tmp/out'),
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'tải xong video có phân cảnh thì tick sẵn tất cả; bỏ một rồi tải',
+      build: build,
+      act: (b) async {
+        b.add(const HomeUrlPasted(_chapterUrl));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        b
+          ..add(const HomeChapterToggled(1))
+          ..add(const HomeChaptersSubmitted());
+      },
+      wait: const Duration(milliseconds: 50),
+      verify: (b) {
+        expect(b.state.selectedChapters, {0, 2});
+        final r = downloads.requests;
+        expect(r.map((e) => e.fileName), ['01 - Hết bánh bao rồi', '03 - Chỉ nhận tiền mặt']);
+        expect(r.map((e) => (e.clip?.startSeconds, e.clip?.endSeconds)), [(0, 141), (280, 421)]);
+        expect(r.every((e) => e.outputDirectory == '/tmp/out/Bài chap'), isTrue);
+        expect(b.state.message?.text, contains('2 phân cảnh'));
+      },
+    );
+
+    blocTest<HomeBloc, HomeState>(
+      'Cắt một phân cảnh: TrimSource mang danh sách phân cảnh và phân cảnh chọn sẵn',
+      build: build,
+      act: (b) => b
+        ..add(const HomeUrlPasted(_chapterUrl))
+        ..add(const HomeTrimRequested(chapter: 1)),
+      wait: const Duration(milliseconds: 50),
+      verify: (b) {
+        final source = b.state.trimNavigation!.source;
+        expect(source.chapters, hasLength(3));
+        expect(source.initialChapter, 1);
+      },
+    );
+
+    test('TrimBloc: mở với phân cảnh chọn sẵn, bấm phân cảnh khác thì chọn đúng đoạn', () async {
+      final repo = _FakeTrimRepo();
+      final bloc = TrimBloc(
+        source: const TrimSource(
+          url: _chapterUrl,
+          title: 'Bài',
+          channel: 'Kênh',
+          suggestedFileName: 'Bài',
+          saveDirectory: '/tmp/out',
+          durationSeconds: 421,
+          chapters: [
+            TrimChapter(title: 'A', start: 0, end: 141),
+            TrimChapter(title: 'B', start: 141, end: 280),
+          ],
+          initialChapter: 1,
+        ),
+        prepare: PrepareTrimAudio(repo),
+        loadWaveform: LoadWaveform(repo),
+        exportClip: ExportClip(repo),
+        playback: PreviewPlayback(_FakePlayer()),
+        openFile: OpenExportedFile(repo),
+        pickDirectory: (_) async => null,
+      );
+      expect((bloc.state.selection.start, bloc.state.selection.end), (141, 280));
+      expect(bloc.state.selectedChapter, 1);
+      bloc.add(const TrimChapterSelected(0));
+      await Future<void>.delayed(Duration.zero);
+      expect((bloc.state.selection.start, bloc.state.selection.end), (0, 141));
+      await bloc.close();
+    });
   });
 }

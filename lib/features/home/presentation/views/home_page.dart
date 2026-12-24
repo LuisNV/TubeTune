@@ -14,6 +14,7 @@ import '../../../trim/domain/entities/export_request.dart';
 import '../../../video_info/presentation/bloc/video_info_bloc.dart';
 import '../../../video_info/presentation/widgets/url_input_card.dart';
 import '../bloc/home_bloc.dart';
+import '../widgets/chapters_card.dart';
 import '../widgets/download_setup_card.dart';
 import '../widgets/home_header.dart';
 
@@ -72,7 +73,16 @@ class _HomePageState extends State<HomePage> {
         TwoPane(
           breakpoint: 940,
           sideWidth: 360,
-          main: DownloadSetupCard(onTrim: () => bloc.add(const HomeTrimRequested())),
+          main: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DownloadSetupCard(onTrim: () => bloc.add(const HomeTrimRequested())),
+              if (video.info case final info? when info.hasChapters) ...[
+                const SizedBox(height: 20),
+                ChaptersCard(info: info),
+              ],
+            ],
+          ),
           side: const DownloadQueuePanel(),
         ),
       ],

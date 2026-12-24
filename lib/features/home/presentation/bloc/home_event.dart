@@ -27,9 +27,33 @@ final class HomeSubmitted extends HomeEvent {
   const HomeSubmitted();
 }
 
-/// Bấm "Cắt đoạn trước khi tải".
+/// Bấm "Cắt đoạn trước khi tải", hoặc "Cắt" ở một phân cảnh ([chapter]).
 final class HomeTrimRequested extends HomeEvent {
-  const HomeTrimRequested();
+  const HomeTrimRequested({this.chapter});
+  final int? chapter;
+}
+
+/// Tick/bỏ tick một phân cảnh.
+final class HomeChapterToggled extends HomeEvent {
+  const HomeChapterToggled(this.index);
+  final int index;
+}
+
+/// "Chọn tất cả" / "Bỏ chọn".
+final class HomeAllChaptersToggled extends HomeEvent {
+  const HomeAllChaptersToggled({required this.selected});
+  final bool selected;
+}
+
+/// "Tải N phân cảnh": mỗi phân cảnh đã chọn thành một file.
+final class HomeChaptersSubmitted extends HomeEvent {
+  const HomeChaptersSubmitted();
+}
+
+/// Có thông tin video mới (nội bộ, từ VideoInfoBloc).
+final class _VideoLoaded extends HomeEvent {
+  const _VideoLoaded(this.info);
+  final VideoInfo info;
 }
 
 /// Màn hình Cắt đoạn trả về kết quả "Thêm vào hàng đợi".

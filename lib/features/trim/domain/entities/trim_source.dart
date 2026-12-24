@@ -1,3 +1,5 @@
+import 'trim_chapter.dart';
+
 /// Đầu vào của màn hình Cắt đoạn (do feature gọi tới truyền vào).
 class TrimSource {
   const TrimSource({
@@ -10,6 +12,8 @@ class TrimSource {
     this.bitrateKbps = 320,
     this.preferVideo = false,
     this.videoHeight = 720,
+    this.chapters = const [],
+    this.initialChapter,
   });
 
   final String url;
@@ -25,4 +29,10 @@ class TrimSource {
 
   /// Chiều cao video tối đa khi xuất MP4, `null` = tốt nhất.
   final int? videoHeight;
+
+  /// Phân cảnh của video để chọn nhanh.
+  final List<TrimChapter> chapters;
+
+  /// Mở màn hình với phân cảnh này được chọn sẵn (chỉ số trong [chapters]).
+  final int? initialChapter;
 }

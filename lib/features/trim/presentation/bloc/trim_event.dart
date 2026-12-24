@@ -90,6 +90,26 @@ final class TrimEndTyped extends TrimSelectionEvent {
   TrimSelection apply(TrimState s) => s.selectionForEndText(text) ?? s.selection;
 }
 
+/// Bấm một phân cảnh: chọn đúng đoạn đó.
+final class TrimChapterSelected extends TrimSelectionEvent {
+  const TrimChapterSelected(this.index);
+  final int index;
+  @override
+  TrimSelection apply(TrimState s) => chapterSelection(s.selection, s.chapters[index]);
+}
+
+/// Khoảng chọn bằng đúng phân cảnh [c], giữ lựa chọn fade.
+TrimSelection chapterSelection(TrimSelection current, TrimChapter c) {
+  final end = c.end.clamp(1, current.total);
+  return TrimSelection(
+    start: c.start.clamp(0, end - TrimSelection.minLength),
+    end: end,
+    total: current.total,
+    fadeIn: current.fadeIn,
+    fadeOut: current.fadeOut,
+  );
+}
+
 final class TrimFadeInChanged extends TrimSelectionEvent {
   const TrimFadeInChanged(this.value);
   final bool value;

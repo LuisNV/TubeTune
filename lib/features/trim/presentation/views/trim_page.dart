@@ -3,10 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/time_format.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/labeled_checkbox.dart';
 import '../../../../core/widgets/message_listener.dart';
 import '../../../../core/widgets/page_scaffold.dart';
+import '../../../../core/widgets/section_label.dart';
+import '../../../../core/widgets/select_chip.dart';
 import '../../domain/entities/export_request.dart';
 import '../bloc/trim_bloc.dart';
 import '../widgets/export_panel.dart';
@@ -188,6 +191,23 @@ class _EditorCard extends StatelessWidget {
               ),
             ],
           ),
+          if (st.chapters.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            const SectionLabel('Phân cảnh', size: 13),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (i, c) in st.chapters.indexed)
+                  SelectChip(
+                    label: '${formatSeconds(c.start)} · ${c.title}',
+                    selected: st.selectedChapter == i,
+                    onTap: () => bloc.add(TrimChapterSelected(i)),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 18),
           LayoutBuilder(
             builder: (context, c) {

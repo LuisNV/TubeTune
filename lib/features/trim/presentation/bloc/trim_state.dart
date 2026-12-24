@@ -49,6 +49,16 @@ class TrimState {
   /// Kết quả "Thêm vào hàng đợi" (hiệu ứng một lần): màn hình nghe được thì đóng lại.
   final TrimOutcome? outcome;
 
+  List<TrimChapter> get chapters => source.chapters;
+
+  /// Phân cảnh trùng đúng khoảng đang chọn, hoặc `null`.
+  int? get selectedChapter {
+    for (final (i, c) in chapters.indexed) {
+      if (c.start == selection.start && c.end == selection.end) return i;
+    }
+    return null;
+  }
+
   static const videoHeights = <int?>[480, 720, 1080, null];
   static String videoHeightLabel(int? h) => h == null ? 'Tốt nhất' : '${h}p';
 

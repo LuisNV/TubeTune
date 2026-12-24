@@ -8,6 +8,7 @@ import '../../../../core/utils/time_format.dart';
 import '../../domain/entities/export_format.dart';
 import '../../domain/entities/export_request.dart';
 import '../../domain/entities/prepared_audio.dart';
+import '../../domain/entities/trim_chapter.dart';
 import '../../domain/entities/trim_selection.dart';
 import '../../domain/entities/trim_source.dart';
 import '../../domain/entities/waveform.dart';
@@ -82,7 +83,7 @@ class TrimBloc extends Bloc<TrimEvent, TrimState> {
     return TrimState(
       source: source,
       waveform: Waveform.placeholder(bars, total < 1 ? 1 : total),
-      selection: _initialSelection(total),
+      selection: _initialSelection(total, source),
       format: source.preferVideo ? ExportFormat.mp4 : ExportFormat.mp3,
       videoHeight: source.videoHeight,
       fileName: '${source.suggestedFileName} (cắt)',
@@ -90,8 +91,12 @@ class TrimBloc extends Bloc<TrimEvent, TrimState> {
     );
   }
 
-  static TrimSelection _initialSelection(int total) {
+  static TrimSelection _initialSelection(int total, TrimSource source) {
     final full = TrimSelection.full(total);
+    final chapter = source.initialChapter;
+    if (chapter != null && chapter < source.chapters.length) {
+      return chapterSelection(full, source.chapters[chapter]);
+    }
     // Mặc định chọn khoảng giữa bài (≈ 19% → 45%) như thiết kế.
     if (full.total < 20) return full;
     return full.withEnd((full.total * 0.45).round()).withStart((full.total * 0.19).round());
@@ -116,7 +121,7 @@ class TrimBloc extends Bloc<TrimEvent, TrimState> {
     }
     _audio = audio;
     final selection = audio.durationSeconds != state.selection.total
-        ? _initialSelection(audio.durationSeconds)
+        ? _initialSelection(audio.durationSeconds, state.source)
         : state.selection;
     final wave = await _loadWaveform(audio, bars: bars);
     if (emit.isDone) return;

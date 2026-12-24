@@ -7,15 +7,29 @@ class TrimNavigation {
 }
 
 class HomeState {
-  const HomeState({this.submitting = false, this.message, this.trimNavigation});
+  const HomeState({
+    this.submitting = false,
+    this.message,
+    this.trimNavigation,
+    this.selectedChapters = const {},
+  });
 
   final bool submitting;
   final UiMessage? message;
   final TrimNavigation? trimNavigation;
 
-  HomeState copyWith({bool? submitting, UiMessage? message, TrimNavigation? trimNavigation}) => HomeState(
+  /// Chỉ số các phân cảnh đang được tick (của video đang xem trước).
+  final Set<int> selectedChapters;
+
+  HomeState copyWith({
+    bool? submitting,
+    UiMessage? message,
+    TrimNavigation? trimNavigation,
+    Set<int>? selectedChapters,
+  }) => HomeState(
     submitting: submitting ?? this.submitting,
     message: message ?? this.message,
     trimNavigation: trimNavigation ?? this.trimNavigation,
+    selectedChapters: selectedChapters ?? this.selectedChapters,
   );
 }

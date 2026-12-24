@@ -1,3 +1,4 @@
+import '../../domain/entities/video_chapter.dart';
 import '../../domain/entities/video_info.dart';
 
 /// Ánh xạ JSON của `yt-dlp --dump-single-json` sang entity.
@@ -11,6 +12,7 @@ class VideoInfoModel {
         : const <VideoInfo>[];
     final id = '${json['id'] ?? ''}';
     final url = (json['webpage_url'] ?? json['url'] ?? 'https://www.youtube.com/watch?v=$id') as String;
+    final duration = (json['duration'] as num?)?.round();
 
     return VideoInfo(
       id: id,
@@ -19,10 +21,37 @@ class VideoInfoModel {
           ? json['title'] as String
           : 'Không có tiêu đề',
       channel: (json['channel'] ?? json['uploader'] ?? json['playlist_uploader'] ?? '') as String,
-      durationSeconds: (json['duration'] as num?)?.round(),
+      durationSeconds: duration,
       thumbnailUrl: _thumbnail(json),
       entries: entries,
+      chapters: chapters(json['chapters'], duration),
     );
+  }
+
+  /// `chapters` của yt-dlp: `[{start_time, end_time, title}]` (giây, có thể lẻ).
+  static List<VideoChapter> chapters(Object? raw, int? duration) {
+    if (raw is! List) return const [];
+    final result = <VideoChapter>[];
+    for (final (i, c) in raw.indexed) {
+      if (c is! Map) continue;
+      final start = (c['start_time'] as num?)?.round();
+      if (start == null) continue;
+      var end = (c['end_time'] as num?)?.round() ?? duration;
+      // Thiếu end_time: lấy điểm bắt đầu của phân cảnh sau.
+      if (end == null && i + 1 < raw.length && raw[i + 1] is Map) {
+        end = ((raw[i + 1] as Map)['start_time'] as num?)?.round();
+      }
+      if (end == null || end <= start) continue;
+      final title = '${c['title'] ?? ''}'.trim();
+      result.add(
+        VideoChapter(
+          title: title.isEmpty ? 'Phân cảnh ${result.length + 1}' : title,
+          startSeconds: start,
+          endSeconds: end,
+        ),
+      );
+    }
+    return result;
   }
 
   static String? _thumbnail(Map<String, dynamic> json) {
