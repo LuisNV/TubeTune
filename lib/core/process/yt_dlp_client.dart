@@ -65,6 +65,9 @@ class YtDlpClient {
       '--flat-playlist',
       '--no-warnings',
       '--skip-download',
+      // Lấy tên phân cảnh (và nội dung YouTube tự dịch) bằng tiếng Việt như trên trình duyệt.
+      '--extractor-args',
+      'youtube:lang=vi',
       url,
     ]);
     if (out.exitCode != 0) {
